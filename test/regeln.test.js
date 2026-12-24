@@ -65,3 +65,10 @@ test('Katzenrolle', () => {
 test('Computergegner reagieren nie unter der Frühstart-Grenze', () => {
   for (let i = 0; i < 5000; i++) assert.ok(R.reaktion('blitz', 0.85, { art: 'sechs' }, 2) > R.FRUEHSTART);
 });
+
+test('Würfel rollen verschieden lang und werden am Ende immer langsamer', () => {
+  const kurz = R.rollplan(() => 0), lang = R.rollplan(() => 0.999);
+  assert.ok(R.summe(kurz) >= 1700 && R.summe(lang) <= 3000 && R.summe(lang) - R.summe(kurz) >= 800);
+  for (const p of [kurz, lang]) for (let i = 1; i < p.length; i++) assert.ok(p[i] >= p[i - 1]);
+  assert.deepEqual(kurz.slice(-7), lang.slice(-7));
+});

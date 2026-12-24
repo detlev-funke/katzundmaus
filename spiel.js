@@ -161,12 +161,82 @@
   }
 
   const PUNKTE = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-  function wuerfelZeigen(augen, rollt) {
-    $('wuerfel').classList.toggle('rollt', rollt);
-    $('wuerfel').innerHTML = augen.map(a => `<svg viewBox="0 0 56 56"${rollt ? ` style="transform:rotate(${Math.random() * 90 - 45 | 0}deg) scale(.86)"` : ''}>
-      <rect x="1" y="4" width="54" height="52" rx="12" fill="#c9b9a6"/><rect x="1" y="0" width="54" height="52" rx="12" fill="#fff"/>
-      ${(PUNKTE[a] || []).map(p => `<circle cx="${14 + p % 3 * 14}" cy="${12 + (p / 3 | 0) * 14}" r="5.4" fill="#2b1216"/>`).join('')}</svg>`).join('');
-    $('wuerfel').setAttribute('aria-label', rollt ? 'Die Würfel rollen' : `Gewürfelt: ${augen.join(', ')}`);
+  // Lage der sechs Seiten am Würfel und die Drehung, die eine Seite nach vorne holt.
+  const SEITE = { 1: '', 2: 'rotateY(90deg)', 3: 'rotateX(90deg)', 4: 'rotateX(-90deg)', 5: 'rotateY(-90deg)', 6: 'rotateY(180deg)' };
+  const NACHVORN = { ...SEITE, 0: '', 2: SEITE[5], 5: SEITE[2], 3: SEITE[4], 4: SEITE[3] };
+  const kante = n => n > 4 ? 46 : n > 3 ? 50 : 56;
+
+  function wuerfelBauen(augen) {
+    const k = kante(augen.length);
+    $('wuerfel').style.setProperty('--k', `${k}px`);
+    $('wuerfel').innerHTML = augen.map(a => `<div class="w"><i></i><div class="kubus${a ? '' : ' leer'}">${
+      Object.keys(SEITE).map(f => `<svg viewBox="0 0 56 56" style="transform:${SEITE[f]} translateZ(${k / 2}px)">
+        <rect width="56" height="56" rx="9" fill="#d8c8b4"/><rect x="2" y="2" width="52" height="52" rx="10" fill="#fff"/>
+        ${PUNKTE[f].map(p => `<circle cx="${14 + p % 3 * 14}" cy="${14 + (p / 3 | 0) * 14}" r="5.4" fill="#2b1216"/>`).join('')}</svg>`).join('')
+    }</div></div>`).join('');
+    return [...$('wuerfel').children].map(w => ({ w, schatten: w.firstChild, kubus: w.lastChild }));
+  }
+  function wuerfelZeigen(augen) {
+    const k = kante(augen.length);
+    wuerfelBauen(augen).forEach(({ kubus }, i) => { kubus.style.transform = `translateZ(${-k / 2}px) ${NACHVORN[augen[i]]}`; });
+    $('wuerfel').setAttribute('aria-label', augen[0] ? `Gewürfelt: ${augen.join(', ')}` : 'Würfel');
+  }
+
+  const wuerfelLeeren = () => { $('wuerfel').style.opacity = ''; wuerfelZeigen(Array(s.cfg.wuerfelzahl).fill(0)); };
+
+  // Ein Wurf: Die Würfel fliegen von der Seite herein, rollen schräg durch die Schale, prallen an
+  // den Wänden ab und bleiben kurz nacheinander liegen. Liefert eine Funktion, die das Bild zum
+  // Zeitpunkt t (ms) zeichnet und zählt, wie oft bis dahin ein Würfel aufgeschlagen ist.
+  function wuerfelRollen(augen, plan) {
+    const n = augen.length, k = kante(n), teile = wuerfelBauen(augen), dauer = R.summe(plan), feld = $('wuerfel');
+    feld.setAttribute('aria-label', 'Die Würfel rollen');
+    const zufall = (a, b) => a + Math.random() * (b - a), K = plan.length;
+    const breit = feld.clientWidth;
+    const platzX = Math.max(14, (breit - n * k - (n - 1) * 12) / 2 - 8), platzY = (feld.clientHeight - k * 1.3) / 2 - 7;
+    const schraeg = zufall(9, 23), bogen = schraeg * Math.PI / 180;
+    const schritt = Math.min(k * 0.9, 1.7 * platzX / Math.cos(bogen), 1.7 * platzY / Math.sin(bogen));
+
+    // Der gemeinsame Weg, vom Ziel aus rückwärts geplant. r: nach rechts oder links, q: Seite der Schräge.
+    let r = Math.random() < 0.5 ? 1 : -1, q = Math.random() < 0.5 ? 1 : -1;
+    const ende = r, px = Array(K + 1).fill(0), py = Array(K + 1).fill(0), kipp = [], gier = [];
+    for (let i = K - 1; i >= 0; i--) {
+      if (Math.abs(px[i + 1] - r * schritt * Math.cos(bogen)) > platzX) { r = -r; q = -q; } // Seitenwand
+      if (Math.abs(py[i + 1] - r * q * schritt * Math.sin(bogen)) > platzY) q = -q;           // Wand oben/unten
+      px[i] = px[i + 1] - r * schritt * Math.cos(bogen);
+      py[i] = py[i + 1] - r * q * schritt * Math.sin(bogen);
+      kipp[i] = r; gier[i] = q * schraeg;
+    }
+    const lagen = augen.map(a => {
+      const l = Array(K).fill(NACHVORN[a]);
+      for (let i = K - 2; i >= 0; i--) l[i] = `rotateY(${-90 * kipp[i + 1]}deg) ${l[i + 1]}`;
+      return l;
+    });
+    // Wer vorne rollt, liegt zuerst. So stoßen die Würfel beim Ausrollen nicht ineinander.
+    const abstand = n > 1 ? Math.min(70, 160 / (n - 1)) : 0;
+    const eigen = augen.map((_, j) => ({
+      voraus: abstand * (ende > 0 ? j : n - 1 - j), y: zufall(-7, 7), dreh: zufall(-5, 5), wirbel: zufall(-150, 150), sprung: zufall(0.7, 1.3),
+    }));
+
+    return t => {
+      let aufschlaege = 0;
+      teile.forEach(({ w, schatten, kubus }, j) => {
+        const e = eigen[j], tj = Math.min(dauer, t + e.voraus);
+        let i = 0, start = 0;
+        while (i < K - 1 && tj >= start + plan[i]) start += plan[i++];
+        aufschlaege += tj >= dauer ? K : i;
+        const u = Math.min(1, (tj - start) / plan[i]);
+        const kippt = u ** (1 + 0.9 * plan[i] / 400); // langsam über die Kante, dann fällt er
+        const rest = 1 - tj / dauer, flug = Math.max(0, 1 - tj / 420) ** 1.6;
+        const x = px[i] + (px[i + 1] - px[i]) * kippt - kipp[0] * flug * (breit / 2 + k * (2 + n / 2));
+        const y = py[i] + (py[i + 1] - py[i]) * kippt + e.y;
+        const g0 = gier[Math.max(0, i - 1)], g = g0 + (gier[i] - g0) * Math.min(1, u * 2.5);
+        const hoehe = Math.sin(Math.PI * kippt) * (2 + 20 * rest) * e.sprung + 45 * flug;
+        w.style.transform = `translate(${x}px,${y}px)`;
+        schatten.style.transform = `translate(${hoehe * 0.6}px,${hoehe * 0.7}px) rotate(${g + e.dreh + e.wirbel * rest ** 3}deg)`;
+        kubus.style.transform = `translateY(${-hoehe * 0.5}px) translateZ(${hoehe - k / 2}px) rotateZ(${g + e.dreh + e.wirbel * rest ** 3}deg) rotateY(${-90 * kipp[i] * (1 - kippt)}deg) ${lagen[j][i]}`;
+      });
+      return aufschlaege;
+    };
   }
 
   // ---------- Spielablauf ----------
@@ -189,7 +259,7 @@
 
   function vorschau() {
     tischDecken(cfg.gegner + 1, R.katzeIn(cfg.rolle, 0, cfg.gegner + 1), null);
-    wuerfelZeigen([5, 3, 6, 2, 4].slice(0, cfg.wuerfelzahl), false);
+    wuerfelZeigen([5, 3, 6, 2, 4].slice(0, cfg.wuerfelzahl));
     $('regel').textContent = cfg.art === 'zufall' ? 'Jede Runde anders' : R.name(cfg);
     melde(cfg.rolle === 'katze' ? 'Fang die Mäuse, bevor sie weg sind.' : 'Zieh deine Maus weg, bevor der Becher fällt.');
     knopf('Spiel starten');
@@ -220,7 +290,7 @@
     letzteRegel = s.regel;
     $('regel').textContent = R.name(s.regel);
     tischDecken(s.n, s.katze, s.punkte);
-    wuerfelZeigen(Array(s.cfg.wuerfelzahl).fill(0), false);
+    wuerfelLeeren();
     standZeigen();
     const ich = s.katze === 0;
     melde(`Runde ${s.runde + 1} von ${s.runden}. ${ich ? 'Du bist die Katze!' : `${LEUTE[s.katze].name} ist die Katze, du bist eine Maus.`}`);
@@ -253,7 +323,7 @@
     // Vor dem Ergebnis losgelassen: Der Wurf wird abgebrochen. Liegen die Würfel schon, läuft er weiter.
     if (s && (phase === 'gleich' || (phase === 'rollt' && !wurf.raus.has(0)))) {
       stopp();
-      if (phase === 'rollt') { wuerfelZeigen(Array(s.cfg.wuerfelzahl).fill(0), false); melde('Losgelassen! Es wird neu gewürfelt, sobald alle halten.'); }
+      if (phase === 'rollt') { wuerfelLeeren(); melde('Losgelassen! Es wird neu gewürfelt, sobald alle halten.'); }
       return bereitmachen();
     }
     if (phase === 'offen' && amZug()) mausStellen(0, 0);
@@ -268,20 +338,33 @@
     if (griff) griff.anker = griff.y;
     knopf('Augen auf die Würfel!', false);
     melde('');
-    const ende = performance.now() + 900 + Math.random() * 1500;
-    const tick = () => {
-      if (performance.now() >= ende) return requestAnimationFrame(liegt);
-      wuerfelZeigen(ruhig.matches ? Array(n).fill(0) : R.wuerfeln(n), true);
-      klang('klack');
-      spaeter(tick, 85);
+    const w = wurf, plan = R.rollplan(), dauer = R.summe(plan), t0 = performance.now();
+    let zeichne;
+    if (ruhig.matches) { // Ohne Bewegung: leere Würfel werden bis zum Ergebnis immer deutlicher.
+      wuerfelZeigen(Array(n).fill(0));
+      $('wuerfel').setAttribute('aria-label', 'Die Würfel rollen');
+      zeichne = t => { $('wuerfel').style.opacity = Math.min(1, 0.15 + 0.85 * t / dauer); return 0; };
+    } else zeichne = wuerfelRollen(wurf.augen, plan);
+    let kippen = 0;
+    const bild = () => {
+      if (phase !== 'rollt' || wurf !== w) return; // abgebrochen
+      const t = performance.now() - t0;
+      if (t >= dauer) {
+        if (ruhig.matches) wuerfelZeigen(w.augen); else zeichne(dauer); // bleiben liegen, wie sie gefallen sind
+        return liegt();
+      }
+      const i = zeichne(t);
+      if (i !== kippen) { kippen = i; klang('klack'); }
+      requestAnimationFrame(bild);
     };
-    tick();
+    bild();
   }
 
   function liegt() {
-    if (phase !== 'rollt') return; // inzwischen abgebrochen oder Patzer der Katze
     phase = 'offen';
-    wuerfelZeigen(wurf.augen, false);
+    $('wuerfel').style.opacity = '';
+    $('wuerfel').setAttribute('aria-label', `Gewürfelt: ${wurf.augen.join(', ')}`);
+    klang('klack');
     wurf.t0 = performance.now();
     wurf.gilt = R.trifft(s.regel, wurf.augen);
     const { tempo, wuerfelzahl: n } = s.cfg;
@@ -330,6 +413,7 @@
     klang('patzer');
     if (i === s.katze) {
       stopp();
+      if (phase === 'rollt') wuerfelLeeren();
       phase = 'pause';
       becherSchlag();
       melde(`${wer} ${du ? 'hast' : 'hat'} als Katze gezuckt (${warum}): 1 Minuspunkt.`);
@@ -499,6 +583,7 @@
     stopp();
     phase = 'halt';
     griff = null;
+    wuerfelLeeren();
     tischDecken(s.n, s.katze, s.punkte);
     melde('Pause. Der Wurf zählt nicht.');
     knopf('Weiterspielen');
@@ -516,7 +601,7 @@
         phase = 'halt';
         s.katze = R.katzeIn(s.cfg.rolle, s.runde, s.n);
         tischDecken(s.n, s.katze, s.punkte);
-        wuerfelZeigen(Array(s.cfg.wuerfelzahl).fill(0), false);
+        wuerfelLeeren();
         melde('Dein Spiel ist noch da.');
         knopf('Weiterspielen');
       } else { tischDecken(s.n, s.katze, s.punkte); ergebnis(); }

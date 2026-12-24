@@ -10,6 +10,7 @@ Digitale Fassung des Becher-und-Mäuse-Reaktionsspiels. Dieser Prototyp läuft i
 - Eine Person ist die Katze mit dem Becher, alle anderen haben eine Maus am Seil in der Tischmitte.
 - Vorab wird ein Auslöser gewählt, z. B. „Gerade Summe“ oder „Summe genau 21“.
 - Gewürfelt wird erst, wenn alle ihren Griff halten. Wer vor dem Ergebnis loslässt, bricht den Wurf ohne Strafe ab.
+- Die Würfel kullern verschieden lang, werden am Ende aber immer im gleichen Rhythmus langsamer. So kann man das Ende ahnen.
 - Mäuse ziehen nach hinten, die Katze schiebt nach vorne. Bewegungen in die andere Richtung zählen nicht.
 - Gilt der Auslöser, ziehen die Mäuse weg und die Katze schlägt zu: +1 pro geretteter Maus für die Maus, +1 pro gefangener Maus für die Katze.
 - Zieht eine Maus ohne Auslöser: −1.
