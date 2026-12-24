@@ -25,8 +25,9 @@ button,select{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-r
 .leer circle{display:none}
 #tisch{display:block;overflow:visible;width:min(100%,460px,max(290px,calc((100vh - 380px)*.87)));user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .spielt #tisch{touch-action:none}
-.spielt #griff{cursor:grab}.gehalten #griff{cursor:grabbing}
-.gehalten .pfeile{opacity:.35}
+#griff{cursor:grab;touch-action:none}.gehalten #griff{cursor:grabbing}
+.pfeile{animation:winken 1.3s ease-in-out infinite}.gehalten .pfeile{animation:none;opacity:.4}
+@keyframes winken{50%{opacity:.3}}
 #tisch text{font:800 16px Nunito,system-ui,sans-serif;text-anchor:middle}
 #tisch .gross text{font-size:21px}
 .maus,.seil,.zuggriff{transition:transform .12s cubic-bezier(.2,.8,.3,1)}
@@ -35,9 +36,7 @@ button,select{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-r
 .wumms{animation:wumms .22s}
 @keyframes wumms{30%{transform:translateY(5px)}65%{transform:translateY(-2px)}}
 #meldung{margin:0;min-height:3em;width:min(100%,460px);text-align:center;font-size:17px;font-weight:700;display:grid;place-items:center}
-#los{width:min(100%,460px);min-height:58px;border:0;border-radius:16px;background:#ffd84a;color:#2b1216;font-size:24px;box-shadow:0 5px 0 #a8650a}
-#los:active{transform:translateY(3px);box-shadow:0 2px 0 #a8650a}
-#los:disabled{background:#0003;color:#fff;box-shadow:none;transform:none;cursor:default}
+#los{display:grid;place-items:center;margin:0;width:min(100%,460px);min-height:54px;padding:6px 12px;border-radius:16px;background:#0003;font-size:22px;text-align:center}
 #hilfe{margin:0;font-size:15px;text-align:center;max-width:460px}
 
 #wahl,#stand{background:var(--blatt);color:var(--ink);border-radius:20px;padding:20px;width:100%;max-width:560px;justify-self:center}
@@ -61,4 +60,4 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:800}
 td:nth-child(2){font-weight:800;font-size:22px;line-height:1}
 #bestzeit{margin:14px 0 0;color:var(--leise)}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1fr) 420px}}
-@media(prefers-reduced-motion:reduce){.maus,.seil,.becher,.zuggriff,.schubgriff{transition:none}.wumms{animation:none}}
+@media(prefers-reduced-motion:reduce){.maus,.seil,.becher,.zuggriff,.schubgriff{transition:none}.wumms,.pfeile{animation:none}}

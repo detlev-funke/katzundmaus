@@ -71,7 +71,7 @@
   // ---------- Ton ----------
   let audio;
   function klang(art) {
-    if (!cfg.ton || !audio) return;
+    if (!cfg.ton || audio?.state !== 'running') return;
     const jetzt = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
     const [typ, von, bis, dauer, laut] = {
       klack: ['square', 900 + Math.random() * 700, 300, 0.03, 0.05],
@@ -147,9 +147,9 @@
     const b = ich ? 88 : 50, h = ich ? 25 : 16, stand = punkte ? String(punkte[i]).replace('-', '−') : '';
     const pfeil = x => `<path d="M${x - 9} -8 ${x} 1 ${x + 9} -8M${x - 9} 3 ${x} 12 ${x + 9} 3"/>`;
     return `${k ? `<g fill="#f08a35" stroke="#2b1216" stroke-width="2.5" stroke-linejoin="round"><path d="M${3 - b} ${12 - h}L${7 - b} ${-19 - h}L${34 - b} ${2 - h}Z"/><path d="M${b - 3} ${12 - h}L${b - 7} ${-19 - h}L${b - 34} ${2 - h}Z"/></g>` : ''}
-      <rect x="${-b}" y="${-h}" width="${2 * b}" height="${2 * h}" rx="${h}" fill="${k ? '#f08a35' : '#fff'}" stroke="#2b1216" stroke-width="2.5"/>
-      ${ich ? `<g class="pfeile" fill="none" stroke="#2b1216" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"${k ? ' transform="scale(1 -1)"' : ''}>${pfeil(-62)}${pfeil(62)}</g>` : ''}
-      <g fill="#2b1216"${ich ? ' class="gross"' : ''}><text x="${!punkte ? 0 : ich ? -15 : -9}" y="${ich ? 7.5 : 5.5}">${LEUTE[i].name}</text><text x="${ich ? 23 : 33}" y="${ich ? 7.5 : 5.5}">${stand}</text></g>
+      <use href="#holz${ich ? 'gross' : 'klein'}"/>
+      ${ich ? `<g class="pfeile" fill="none" stroke="#6b3d17" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"${k ? ' transform="scale(1 -1)"' : ''}>${pfeil(-62)}${pfeil(62)}</g>` : ''}
+      <g fill="#3d200c"${ich ? ' class="gross"' : ''}><text x="${!punkte ? 0 : ich ? -15 : -9}" y="${ich ? 7.5 : 5.5}">${LEUTE[i].name}</text><text x="${ich ? 23 : 33}" y="${ich ? 7.5 : 5.5}">${stand}</text></g>
       ${fest ? `<g fill="${k ? '#f08a35' : LEUTE[i].fell}" stroke="#2b1216" stroke-width="2.5">${[-1, 1].map(v => `<ellipse cx="${v * (b - (ich ? 26 : 16))}" cy="${h - 1}" rx="${ich ? 13 : 9}" ry="${ich ? 9 : 7}"/>`).join('')}</g>` : ''}`;
   }
   function schilder(katze, punkte) {
@@ -254,7 +254,7 @@
   const stopp = () => { uhren.forEach(clearTimeout); uhren.clear(); };
 
   const melde = t => { $('meldung').textContent = t; };
-  function knopf(text, an = true) { $('los').textContent = text; $('los').disabled = !an; }
+  const hinweis = t => { $('los').textContent = t; };
   const liste = ids => {
     const n = ids.map(i => i ? LEUTE[i].name : 'dich');
     return n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} und ${n.at(-1)}`;
@@ -265,7 +265,7 @@
     wuerfelZeigen([5, 3, 6, 2, 4].slice(0, cfg.wuerfelzahl));
     $('regel').textContent = cfg.art === 'zufall' ? 'Jede Runde anders' : R.name(cfg);
     melde(cfg.rolle === 'katze' ? 'Fang die Mäuse, bevor sie weg sind.' : 'Zieh deine Maus weg, bevor der Becher fällt.');
-    knopf('Spiel starten');
+    hinweis('Halte zum Start dein Schild fest');
     $('hilfe').textContent = '';
   }
 
@@ -321,10 +321,10 @@
     document.body.classList.toggle('gehalten', !!griff);
     schilder(s.katze, s.punkte);
     if (phase !== 'bereit') return;
-    if (!griff) return knopf('Halte dein Schild fest', false);
-    if (greifen.size < s.n - 1) return knopf('Warten auf die anderen', false);
+    if (!griff) return hinweis('Halte dein Schild fest');
+    if (greifen.size < s.n - 1) return hinweis('Warten auf die anderen');
     phase = 'gleich';
-    knopf('Alle halten fest!', false);
+    hinweis('Alle halten fest!');
     spaeter(rollen, Math.max(700 + Math.random() * 500, s.ab - performance.now()));
   }
   function loslassen() {
@@ -346,7 +346,7 @@
     wurf = { augen: R.wuerfeln(n), raus: new Set(), zeiten: {}, katzeMs: null };
     tischDecken(s.n, s.katze, s.punkte);
     if (griff) griff.anker = griff.y;
-    knopf('Augen auf die Würfel!', false);
+    hinweis('Augen auf die Würfel!');
     melde('');
     const w = wurf, plan = R.rollplan(), dauer = R.summe(plan), t0 = performance.now();
     let zeichne;
@@ -487,7 +487,7 @@
     s.runde++;
     standZeigen();
     const letzte = s.runde >= s.runden;
-    knopf(letzte ? 'Gleich kommt das Ergebnis' : 'Gleich geht’s weiter', false);
+    hinweis(letzte ? 'Gleich kommt das Ergebnis' : 'Gleich geht’s weiter');
     spaeter(letzte ? ergebnis : rundeBeginnen, 2800);
   }
 
@@ -500,7 +500,9 @@
     if (sieger[0] !== 0) melde(`${sieger.map(i => LEUTE[i].name).join(' und ')} ${sieger.length > 1 ? 'gewinnen' : 'gewinnt'} mit ${p}.`);
     else melde(sieger.length > 1 ? `Gleichstand! Du teilst dir den Sieg mit ${liste(sieger.slice(1))} (${p}).` : `Du gewinnst mit ${p}!`);
     $('hilfe').textContent = '';
-    knopf('Noch mal spielen');
+    // Tisch schon für die erste Runde des nächsten Spiels decken, damit der Griff zur Rolle passt.
+    tischDecken(s.n, R.katzeIn(s.cfg.rolle, 0, s.n), s.punkte);
+    hinweis('Noch mal? Halte dein Schild fest');
   }
 
   function standZeigen() {
@@ -538,12 +540,13 @@
   const amZug = () => s && s.katze !== 0 && (phase === 'rollt' || phase === 'offen') && !wurf.raus.has(0) && wurf.zeiten[0] === undefined;
 
   $('tisch').addEventListener('pointerdown', e => {
-    if (!s || phase === 'aus' || griff || !e.isPrimary || !e.target.closest('#griff')) return;
+    if (griff || !e.isPrimary || !e.target.closest('#griff')) return;
     e.preventDefault();
-    griff = { zeiger: e.pointerId, y: e.clientY, anker: e.clientY };
     $('tisch').setPointerCapture(e.pointerId);
-    griffePruefen();
+    zugreifen({ zeiger: e.pointerId, y: e.clientY, anker: e.clientY });
   });
+  // Auf dem Schild darf ein Finger nie die Seite scrollen, auch nicht vor dem Spielstart.
+  $('tisch').addEventListener('touchstart', e => { if (e.target.closest('#griff')) e.preventDefault(); }, { passive: false });
   $('tisch').addEventListener('pointermove', e => {
     if (!s || griff?.zeiger !== e.pointerId) return;
     griff.y = e.clientY;
@@ -558,21 +561,25 @@
   for (const art of ['pointerup', 'pointercancel', 'lostpointercapture'])
     $('tisch').addEventListener(art, e => { if (griff?.zeiger === e.pointerId) loslassen(); });
 
-  function losgehen() {
-    if (cfg.ton) try { audio ??= new AudioContext(); audio.resume(); } catch {}
-    if (phase === 'aus') starten();
+  // Zugreifen ist alles: Es startet das Spiel und jede Runde.
+  function zugreifen(neu) {
+    griff = neu;
+    if (phase === 'aus') starten(); else griffePruefen();
   }
-  $('los').onclick = losgehen;
+  // Browser erlauben Ton erst nach einer Eingabe, bei Touch sogar erst nach dem Loslassen.
+  for (const art of ['pointerdown', 'pointerup', 'keydown']) addEventListener(art, () => {
+    if (cfg.ton) try { audio ??= new AudioContext(); if (audio.state !== 'running') audio.resume().catch(() => {}); } catch {}
+  });
   $('ende').onclick = () => { stopp(); s = null; griff = null; phase = 'aus'; ansicht(false); vorschau(); };
 
   // Tastatur: Leertaste hält den Griff, die Pfeiltaste in der eigenen Richtung zieht oder schiebt.
   addEventListener('keydown', e => {
     if (e.code === 'Space' && e.repeat && s) e.preventDefault(); // Spielende bei gehaltener Taste: nicht scrollen
-    if (!s || phase === 'aus' || e.target.closest('header')) return;
+    if (e.target.closest('button,select')) return;
     if (e.code === 'Space') {
       e.preventDefault();
       if (e.repeat) return;
-      if (!griff) { griff = { taste: true }; griffePruefen(); }
+      if (!griff) zugreifen({ taste: true });
     } else if (e.code === 'ArrowUp' || e.code === 'ArrowDown') {
       if (!griff) return;
       e.preventDefault();
@@ -580,7 +587,7 @@
     }
   });
   addEventListener('keyup', e => {
-    if (e.code !== 'Space' || phase === 'aus' || e.target.closest('header')) return;
+    if (e.code !== 'Space' || e.target.closest('button,select')) return;
     e.preventDefault();
     if (griff?.taste) loslassen();
   });
