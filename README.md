@@ -11,7 +11,7 @@ Digitale Fassung des Becher-und-Mäuse-Reaktionsspiels. Dieser Prototyp läuft i
 - Vorab wird ein Auslöser gewählt, z. B. „Gerade Summe“ oder „Summe genau 21“.
 - Das Namensschild ist zugleich der Griff. Festhalten startet das Spiel, einen Startknopf gibt es nicht.
 - Gewürfelt wird erst, wenn alle ihren Griff halten. Auch die nächste Runde beginnt so, ohne Knopf. Wechselt die eigene Rolle, muss man neu zugreifen. Wer vor dem Ergebnis loslässt, bricht den Wurf ohne Strafe ab.
-- Die Würfel kullern verschieden lang, werden am Ende aber immer im gleichen Rhythmus langsamer. So kann man das Ende ahnen.
+- Die Würfel fallen nach echter Physik und rollen verschieden lang aus. Es zählt, sobald auch der letzte flach liegt.
 - Mäuse ziehen nach hinten, die Katze schiebt nach vorne. Bewegungen in die andere Richtung zählen nicht.
 - Gilt der Auslöser, ziehen die Mäuse weg und die Katze schlägt zu: +1 pro geretteter Maus für die Maus, +1 pro gefangener Maus für die Katze.
 - Zieht eine Maus ohne Auslöser: −1.
@@ -21,6 +21,8 @@ Digitale Fassung des Becher-und-Mäuse-Reaktionsspiels. Dieser Prototyp läuft i
 ## Aufbau
 
 - `regeln.js`: Regeln, Abrechnung und Reaktionszeiten der Gegner, ohne Oberfläche
+- `wurf.js`: berechnet jeden Würfelwurf als Starrkörperphysik voraus
+- `bibliothek/cannon.min.js`: Physikbibliothek cannon.js 0.6.2 (MIT-Lizenz)
 - `spiel.js`: Ablauf, Zeichnung, Eingabe
 - `stil.css`, `index.html`: Darstellung
-- `test/`: Tests für `regeln.js`
+- `test/`: Tests für `regeln.js` und `wurf.js`

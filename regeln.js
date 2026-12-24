@@ -42,11 +42,6 @@
 
   const wuerfeln = (n, rnd = Math.random) => Array.from({ length: n }, () => 1 + Math.floor(rnd() * 6));
 
-  // Dauer jedes Umkippens eines Wurfs in ms: erst schnell und verschieden lang, dann immer
-  // im gleichen Rhythmus langsamer. So ist das Ende zu ahnen, aber nicht vorab abzuzählen.
-  const AUSROLLEN = [105, 131, 164, 205, 256, 320, 400];
-  const rollplan = (rnd = Math.random) => [...Array(3 + Math.floor(rnd() * 11)).fill(90), ...AUSROLLEN];
-
   function zufallsregel(n, vorher, rnd = Math.random) {
     const alle = [];
     for (const art in ARTEN) {
@@ -84,7 +79,7 @@
   const katzeIn = (rolle, runde, anzahl) =>
     rolle === 'katze' ? 0 : rolle === 'maus' ? 1 + runde % (anzahl - 1) : (runde + 1) % anzahl;
 
-  const Regeln = { ARTEN, TEMPO, FRUEHSTART, summe, trifft, name, grenzen, chance, wuerfeln, rollplan, zufallsregel, reaktion, auswerten, katzeIn };
+  const Regeln = { ARTEN, TEMPO, FRUEHSTART, summe, trifft, name, grenzen, chance, wuerfeln, zufallsregel, reaktion, auswerten, katzeIn };
   globalThis.Regeln = Regeln;
   if (typeof module !== 'undefined') module.exports = Regeln;
 }

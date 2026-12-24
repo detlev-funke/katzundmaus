@@ -70,11 +70,11 @@
 
   // ---------- Ton ----------
   let audio;
-  function klang(art) {
+  function klang(art, kraft = 1) {
     if (!cfg.ton || audio?.state !== 'running') return;
     const jetzt = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
     const [typ, von, bis, dauer, laut] = {
-      klack: ['square', 900 + Math.random() * 700, 300, 0.03, 0.05],
+      klack: ['triangle', 700 + Math.random() * 500, 240, 0.045, 0.03 + 0.22 * kraft],
       wumms: ['sine', 170, 45, 0.22, 0.7],
       piep: ['triangle', 1300, 2100, 0.09, 0.14],
       patzer: ['sawtooth', 240, 110, 0.3, 0.1],
@@ -161,82 +161,94 @@
   const schilder = (katze, punkte) => sitz.forEach((_, i) => { $(`schild${i}`).innerHTML = schild(i, katze, punkte); });
 
   const PUNKTE = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-  // Lage der sechs Seiten am Würfel und die Drehung, die eine Seite nach vorne holt.
-  const SEITE = { 1: '', 2: 'rotateY(90deg)', 3: 'rotateX(90deg)', 4: 'rotateX(-90deg)', 5: 'rotateY(-90deg)', 6: 'rotateY(180deg)' };
-  const NACHVORN = { ...SEITE, 0: '', 2: SEITE[5], 5: SEITE[2], 3: SEITE[4], 4: SEITE[3] };
-  const kante = n => n > 4 ? 46 : n > 3 ? 50 : 56;
-
-  function wuerfelBauen(augen) {
-    const k = kante(augen.length);
-    $('wuerfel').style.setProperty('--k', `${k}px`);
-    $('wuerfel').innerHTML = augen.map(a => `<div class="w"><i></i><div class="kubus${a ? '' : ' leer'}">${
-      Object.keys(SEITE).map(f => `<svg viewBox="0 0 56 56" style="transform:${SEITE[f]} translateZ(${k / 2}px)">
-        <rect width="56" height="56" rx="9" fill="#d8c8b4"/><rect x="2" y="2" width="52" height="52" rx="10" fill="#fff"/>
-        ${PUNKTE[f].map(p => `<circle cx="${14 + p % 3 * 14}" cy="${14 + (p / 3 | 0) * 14}" r="5.4" fill="#2b1216"/>`).join('')}</svg>`).join('')
-    }</div></div>`).join('');
-    return [...$('wuerfel').children].map(w => ({ w, schatten: w.firstChild, kubus: w.lastChild }));
+  // ---------- Würfel zeichnen ----------
+  // Blick schräg von oben in die Schale. Rechnet Würfelkanten aus wurf.js in Bildpunkte um.
+  const NEIGUNG = 24 * Math.PI / 180, SIN = Math.sin(NEIGUNG), COS = Math.cos(NEIGUNG);
+  const LICHT = [-0.42, -0.35, 0.84];
+  const stift = $('wuerfel').getContext('2d');
+  function schale(n) { // Maße der Schale in Bildpunkten und Würfelkanten
+    const b = $('schale').clientWidth, h = $('schale').clientHeight, k = n > 4 ? 40 : n > 3 ? 43 : 48;
+    const oben = 48, unten = 12;
+    return { b, h, k, mx: b / 2, my: (oben + h - unten) / 2 + k * SIN / 2, breite: (b - 12) / k, tiefe: (h - oben - unten) / (k * COS) };
   }
+  // Seiten im Würfel wie in wurf.js: Achse der Normalen und Vorzeichen
+  const SEITEN = [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]];
+
+  function wuerfelMalen(lagen, seiten) {
+    const f = schale(lagen.length), dpr = window.devicePixelRatio || 1, c = $('wuerfel');
+    if (c.width !== Math.round(f.b * dpr) || c.height !== Math.round(f.h * dpr)) { c.width = Math.round(f.b * dpr); c.height = Math.round(f.h * dpr); }
+    stift.setTransform(1, 0, 0, 1, 0, 0);
+    stift.clearRect(0, 0, c.width, c.height);
+    const wuerfel = lagen.map((p, i) => ({ p, m: Wurf.drehmatrix(...p.slice(3)), s: seiten[i], nah: 1 + 0.035 * Math.max(0, p[2] - 0.5) }));
+
+    // Schatten: Würfelecken entlang des Lichts auf den Boden geworfen, höher heißt blasser und weicher.
+    for (const { p, m } of wuerfel) for (const [weit, deckung] of [[1.16, 0.16], [1, 0.3]]) {
+      const punkte = [];
+      for (const a of [-0.5, 0.5]) for (const b of [-0.5, 0.5]) for (const d of [-0.5, 0.5]) {
+        const x = p[0] + (m[0] * a + m[1] * b + m[2] * d) * weit, y = p[1] + (m[3] * a + m[4] * b + m[5] * d) * weit, z = Math.max(0, p[2] + m[6] * a + m[7] * b + m[8] * d);
+        punkte.push([f.mx + (x - LICHT[0] / LICHT[2] * z * 0.8) * f.k, f.my + (y - LICHT[1] / LICHT[2] * z * 0.8) * COS * f.k]);
+      }
+      stift.setTransform(dpr, 0, 0, dpr, 0, 0);
+      stift.fillStyle = `rgba(12,4,0,${deckung / (1 + Math.max(0, p[2] - 0.6) * 0.9)})`;
+      stift.beginPath();
+      huelle(punkte).forEach(([x, y], i) => i ? stift.lineTo(x, y) : stift.moveTo(x, y));
+      stift.fill();
+    }
+
+    // Würfel von hinten nach vorne, je Würfel nur die sichtbaren Seiten.
+    wuerfel.sort((a, b) => (a.p[1] * SIN + a.p[2] * COS) - (b.p[1] * SIN + b.p[2] * COS));
+    for (const { p, m, s, nah } of wuerfel) {
+      const k = f.k * nah, sx = f.mx + p[0] * f.k, sy = f.my + (p[1] * COS - p[2] * SIN) * f.k;
+      const spalte = a => [m[a], m[3 + a], m[6 + a]], bild = v => [v[0] * k, (v[1] * COS - v[2] * SIN) * k];
+      for (const schicht of [0, 1]) SEITEN.forEach(([achse, vz], i) => {
+        const n = spalte(achse).map(v => v * vz);
+        if (n[1] * SIN + n[2] * COS <= 0.01) return;
+        const u = bild(spalte((achse + 1) % 3)), v = bild(spalte((achse + 2) % 3)), o = bild(n);
+        stift.setTransform(u[0] * dpr, u[1] * dpr, v[0] * dpr, v[1] * dpr, (sx + o[0] / 2) * dpr, (sy + o[1] / 2) * dpr);
+        // Seiten deutlich dunkler, damit die Oberseite sofort ins Auge springt.
+        const hell = 0.44 + 0.62 * Math.max(0, n[0] * LICHT[0] + n[1] * LICHT[1] + n[2] * LICHT[2]);
+        const farbe = (r, g, b) => `rgb(${[r, g, b].map((x, j) => Math.min(255, x * hell ** (1 + j * 0.12) | 0))})`;
+        stift.fillStyle = schicht ? farbe(255, 250, 240) : farbe(226, 212, 188);
+        feld(schicht ? 0.475 : 0.5, schicht ? 0.17 : 0.09);
+        if (!schicht || !s) return;
+        stift.fillStyle = farbe(58, 28, 22);
+        for (const q of PUNKTE[s[i]]) { stift.beginPath(); stift.arc((q % 3 - 1) * 0.255, ((q / 3 | 0) - 1) * 0.255, 0.098, 0, 7); stift.fill(); }
+      });
+    }
+  }
+  function feld(h, r) { // Quadrat mit runden Ecken um den Ursprung
+    stift.beginPath();
+    stift.moveTo(-h + r, -h);
+    stift.arcTo(h, -h, h, h, r); stift.arcTo(h, h, -h, h, r); stift.arcTo(-h, h, -h, -h, r); stift.arcTo(-h, -h, h, -h, r);
+    stift.fill();
+  }
+  function huelle(p) { // konvexe Hülle
+    p.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const halb = q => { const h = []; for (const c of q) { while (h.length > 1 && (h.at(-1)[0] - h.at(-2)[0]) * (c[1] - h.at(-2)[1]) <= (h.at(-1)[1] - h.at(-2)[1]) * (c[0] - h.at(-2)[0])) h.pop(); h.push(c); } h.pop(); return h; };
+    return [...halb(p), ...halb([...p].reverse())];
+  }
+
+  let gemalt = null; // zuletzt gezeigter Stand, für neue Fenstergrößen
+  const malen = (lagen, seiten) => { gemalt = [lagen, seiten]; wuerfelMalen(lagen, seiten); };
+  addEventListener('resize', () => gemalt && wuerfelMalen(...gemalt));
+
+  // Ruhende Würfel in einer Reihe. 0 heißt: ohne Augen.
   function wuerfelZeigen(augen) {
-    const k = kante(augen.length);
-    wuerfelBauen(augen).forEach(({ kubus }, i) => { kubus.style.transform = `translateZ(${-k / 2}px) ${NACHVORN[augen[i]]}`; });
+    $('wuerfel').style.opacity = '';
+    malen(augen.map((_, i) => [(i - (augen.length - 1) / 2) * 1.35, 0, 0.5, 0, 0, 0, 1]), augen.map(a => a ? [3, 4, a === 2 || a === 5 ? 1 : 2, a === 2 || a === 5 ? 6 : 5, a, 7 - a] : null));
     $('wuerfel').setAttribute('aria-label', augen[0] ? `Gewürfelt: ${augen.join(', ')}` : 'Würfel');
   }
+  const wuerfelLeeren = () => wuerfelZeigen(Array(s.cfg.wuerfelzahl).fill(0));
 
-  const wuerfelLeeren = () => { $('wuerfel').style.opacity = ''; wuerfelZeigen(Array(s.cfg.wuerfelzahl).fill(0)); };
-
-  // Ein Wurf: Die Würfel fliegen von der Seite herein, rollen schräg durch die Schale, prallen an
-  // den Wänden ab und bleiben kurz nacheinander liegen. Liefert eine Funktion, die das Bild zum
-  // Zeitpunkt t (ms) zeichnet und zählt, wie oft bis dahin ein Würfel aufgeschlagen ist.
-  function wuerfelRollen(augen, plan) {
-    const n = augen.length, k = kante(n), teile = wuerfelBauen(augen), dauer = R.summe(plan), feld = $('wuerfel');
-    feld.setAttribute('aria-label', 'Die Würfel rollen');
-    const zufall = (a, b) => a + Math.random() * (b - a), K = plan.length;
-    const breit = feld.clientWidth;
-    const platzX = Math.max(14, (breit - n * k - (n - 1) * 12) / 2 - 8), platzY = (feld.clientHeight - k * 1.3) / 2 - 7;
-    const schraeg = zufall(9, 23), bogen = schraeg * Math.PI / 180;
-    const schritt = Math.min(k * 0.9, 1.7 * platzX / Math.cos(bogen), 1.7 * platzY / Math.sin(bogen));
-
-    // Der gemeinsame Weg, vom Ziel aus rückwärts geplant. r: nach rechts oder links, q: Seite der Schräge.
-    let r = Math.random() < 0.5 ? 1 : -1, q = Math.random() < 0.5 ? 1 : -1;
-    const ende = r, px = Array(K + 1).fill(0), py = Array(K + 1).fill(0), kipp = [], gier = [];
-    for (let i = K - 1; i >= 0; i--) {
-      if (Math.abs(px[i + 1] - r * schritt * Math.cos(bogen)) > platzX) { r = -r; q = -q; } // Seitenwand
-      if (Math.abs(py[i + 1] - r * q * schritt * Math.sin(bogen)) > platzY) q = -q;           // Wand oben/unten
-      px[i] = px[i + 1] - r * schritt * Math.cos(bogen);
-      py[i] = py[i + 1] - r * q * schritt * Math.sin(bogen);
-      kipp[i] = r; gier[i] = q * schraeg;
-    }
-    const lagen = augen.map(a => {
-      const l = Array(K).fill(NACHVORN[a]);
-      for (let i = K - 2; i >= 0; i--) l[i] = `rotateY(${-90 * kipp[i + 1]}deg) ${l[i + 1]}`;
-      return l;
-    });
-    // Wer vorne rollt, liegt zuerst. So stoßen die Würfel beim Ausrollen nicht ineinander.
-    const abstand = n > 1 ? Math.min(70, 160 / (n - 1)) : 0;
-    const eigen = augen.map((_, j) => ({
-      voraus: abstand * (ende > 0 ? j : n - 1 - j), y: zufall(-7, 7), dreh: zufall(-5, 5), wirbel: zufall(-150, 150), sprung: zufall(0.7, 1.3),
-    }));
-
-    return t => {
-      let aufschlaege = 0;
-      teile.forEach(({ w, schatten, kubus }, j) => {
-        const e = eigen[j], tj = Math.min(dauer, t + e.voraus);
-        let i = 0, start = 0;
-        while (i < K - 1 && tj >= start + plan[i]) start += plan[i++];
-        aufschlaege += tj >= dauer ? K : i;
-        const u = Math.min(1, (tj - start) / plan[i]);
-        const kippt = u ** (1 + 0.9 * plan[i] / 400); // langsam über die Kante, dann fällt er
-        const rest = 1 - tj / dauer, flug = Math.max(0, 1 - tj / 420) ** 1.6;
-        const x = px[i] + (px[i + 1] - px[i]) * kippt - kipp[0] * flug * (breit / 2 + k * (2 + n / 2));
-        const y = py[i] + (py[i + 1] - py[i]) * kippt + e.y;
-        const g0 = gier[Math.max(0, i - 1)], g = g0 + (gier[i] - g0) * Math.min(1, u * 2.5);
-        const hoehe = Math.sin(Math.PI * kippt) * (2 + 20 * rest) * e.sprung + 45 * flug;
-        w.style.transform = `translate(${x}px,${y}px)`;
-        schatten.style.transform = `translate(${hoehe * 0.6}px,${hoehe * 0.7}px) rotate(${g + e.dreh + e.wirbel * rest ** 3}deg)`;
-        kubus.style.transform = `translateY(${-hoehe * 0.5}px) translateZ(${hoehe - k / 2}px) rotateZ(${g + e.dreh + e.wirbel * rest ** 3}deg) rotateY(${-90 * kipp[i] * (1 - kippt)}deg) ${lagen[j][i]}`;
-      });
-      return aufschlaege;
-    };
+  // Zeichnet den vorausberechneten Wurf zum Zeitpunkt t (ms), zwischen den Bildern überblendet.
+  function wurfZeigen(w, t) {
+    const x = Math.min(w.bilder.length - 1, t / 1000 * Wurf.BILDER), i = Math.floor(x), u = x - i;
+    const a = w.bilder[i], b = w.bilder[Math.min(i + 1, w.bilder.length - 1)];
+    malen(a.map((p, j) => {
+      const q = b[j], vz = p[3] * q[3] + p[4] * q[4] + p[5] * q[5] + p[6] * q[6] < 0 ? -1 : 1;
+      const l = p.map((v, k) => v + ((k > 2 ? vz : 1) * q[k] - v) * u), n = Math.hypot(l[3], l[4], l[5], l[6]);
+      return l.map((v, k) => k > 2 ? v / n : v);
+    }), w.seiten);
   }
 
   // ---------- Spielablauf ----------
@@ -345,33 +357,33 @@
     if (griff) griff.anker = griff.y;
     hinweis('Augen auf die Würfel!');
     melde('');
-    const w = wurf, plan = R.rollplan(), dauer = R.summe(plan), t0 = performance.now();
-    let zeichne;
-    if (ruhig.matches) { // Ohne Bewegung: leere Würfel werden bis zum Ergebnis immer deutlicher.
-      wuerfelZeigen(Array(n).fill(0));
-      $('wuerfel').setAttribute('aria-label', 'Die Würfel rollen');
-      zeichne = t => { $('wuerfel').style.opacity = Math.min(1, 0.15 + 0.85 * t / dauer); return 0; };
-    } else zeichne = wuerfelRollen(wurf.augen, plan);
-    let kippen = 0;
+    const w = wurf, f = schale(n), lauf = Wurf.werfen(w.augen, f.breite, f.tiefe), t0 = performance.now();
+    const still = ruhig.matches; // Ohne Bewegung: leere Würfel werden bis zum Ergebnis immer deutlicher.
+    if (still) wuerfelZeigen(Array(n).fill(0));
+    $('wuerfel').setAttribute('aria-label', 'Die Würfel rollen');
+    let stoss = 0;
     const bild = () => {
-      if (phase !== 'rollt' || wurf !== w) return; // abgebrochen
-      const t = performance.now() - t0;
-      if (t >= dauer) {
-        if (ruhig.matches) wuerfelZeigen(w.augen); else zeichne(dauer); // bleiben liegen, wie sie gefallen sind
-        return liegt();
+      const t = performance.now() - t0, laeuft = phase === 'rollt';
+      // Nach dem Ergebnis rutschen die Würfel noch zu Ende aus, außer es wurde abgebrochen.
+      if (wurf !== w || (!laeuft && !w.liegt)) return;
+      if (!still) {
+        wurfZeigen(lauf, t);
+        for (; stoss < lauf.stoesse.length && lauf.stoesse[stoss].t <= t; stoss++) klang('klack', lauf.stoesse[stoss].kraft);
+      } else if (laeuft) $('wuerfel').style.opacity = Math.min(1, 0.15 + 0.85 * t / lauf.dauer);
+      if (laeuft && t >= lauf.dauer) {
+        w.liegt = true;
+        if (still) wuerfelZeigen(w.augen);
+        liegt();
       }
-      const i = zeichne(t);
-      if (i !== kippen) { kippen = i; klang('klack'); }
-      requestAnimationFrame(bild);
+      if (!still && t < lauf.bilder.length / Wurf.BILDER * 1000) requestAnimationFrame(bild);
+      else if (still && !w.liegt) requestAnimationFrame(bild);
     };
     bild();
   }
 
   function liegt() {
     phase = 'offen';
-    $('wuerfel').style.opacity = '';
     $('wuerfel').setAttribute('aria-label', `Gewürfelt: ${wurf.augen.join(', ')}`);
-    klang('klack');
     wurf.t0 = performance.now();
     wurf.gilt = R.trifft(s.regel, wurf.augen);
     const { tempo, wuerfelzahl: n } = s.cfg;
