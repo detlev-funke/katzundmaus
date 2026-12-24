@@ -1,9 +1,16 @@
 # Katz und Maus
 
-Digitale Fassung des Becher-und-Mäuse-Reaktionsspiels. Dieser Prototyp läuft im Browser gegen Computergegner.
+Digitale Fassung des Becher-und-Mäuse-Reaktionsspiels. Dieser Prototyp läuft im Browser, gegen Computergegner oder zusammen an einem Tablet.
 
 **Starten:** `index.html` im Browser öffnen, es gibt keinen Build-Schritt.
 **Testen:** `node --test`
+
+## Spielarten
+
+- **Gegen Computer:** ein Mensch, der Rest sind Computergegner.
+- **Zusammen am Tablet:** Das Gerät liegt in der Mitte, alle sitzen drumherum und halten ihr eigenes Schild. Die Katze wechselt reihum.
+
+In beiden Spielarten sind 2 bis 10 Mitspieler einstellbar.
 
 ## Regeln
 
