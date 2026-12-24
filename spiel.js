@@ -117,6 +117,7 @@
     $('seile').innerHTML = m.map(i => `<g class="seil" id="seil${i}"><path d="M0 22C14 60-14 100 0 135V330" fill="none" stroke="#7a3d12" stroke-width="6"/><path d="M0 22C14 60-14 100 0 135V330" fill="none" stroke="#fff3cf" stroke-width="3" stroke-dasharray="6 3"/></g>`).join('');
     $('maeuse').innerHTML = m.map(i => `<g class="maus" id="maus${i}">${mausForm(LEUTE[i])}</g>`).join('');
     $('becherlage').innerHTML = `<g class="becher" id="becher">${becherForm}</g>`;
+    griffZeichnen(katze === 0);
     m.forEach(i => mausStellen(i, 0));
     becherStellen(katze, false);
     schilder(katze, punkte);
@@ -126,19 +127,36 @@
   function mausStellen(i, zug) {
     const t = `translate(220px,220px) rotate(${-sitz[i]}deg) translate(0px,${37 + zug}px)`;
     $(`maus${i}`).style.transform = $(`seil${i}`).style.transform = t;
+    if (i === 0) $('griffteil').style.transform = `translate(220px,${466 + Math.min(zug, 24)}px)`;
   }
   function becherStellen(katze, unten) {
     $('becher').style.transform = `translate(220px,220px) rotate(${-sitz[katze]}deg) translate(0px,${unten ? 0 : 126}px) scale(${unten ? 1.06 : 0.9})`;
+    if (katze === 0) $('griffteil').style.transform = `translate(220px,${466 - (unten ? 126 : 0)}px)`;
   }
+  // Der Griff des Menschen, unten vor dem Tisch: Holzring am Seil oder Katzenarm am Becher.
+  function griffZeichnen(katze) {
+    const pfeil = x => `<path d="M${x - 11} -7 ${x} 5 ${x + 11} -7M${x - 11} 6 ${x} 18 ${x + 11} 6"/>`;
+    $('griff').innerHTML = `
+      <g class="pfeile" transform="translate(220 ${katze ? 470 : 462})${katze ? ' scale(1 -1)' : ''}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${pfeil(-54)}${pfeil(54)}</g>
+      <g id="griffteil" class="${katze ? 'schubgriff' : 'zuggriff'}">${katze
+        ? `<path d="M-23.5-56V8a23.5 23.5 0 0 0 47 0V-56" fill="#f08a35" stroke="#2b1216" stroke-width="2.5"/>
+           <path d="M-21-22h42" stroke="#c9621a" stroke-width="7"/><circle cy="7" r="14" fill="#ffd9b5" stroke="#2b1216" stroke-width="2.5"/>`
+        : `<path d="M0-80V-16" stroke="#7a3d12" stroke-width="6"/><path d="M0-80V-16" stroke="#fff3cf" stroke-width="3" stroke-dasharray="6 3"/>
+           <circle r="17" fill="none" stroke="#2b1216" stroke-width="14"/><circle r="17" fill="none" stroke="#e0a868" stroke-width="9"/>`}</g>
+      <rect x="${katze ? 155 : 140}" y="${katze ? 290 : 420}" width="${katze ? 130 : 160}" height="${katze ? 216 : 86}" fill="transparent"/>`;
+  }
+  // Blasse Schilder: hält noch nicht. Mit Pfoten: hält fest.
   function schilder(katze, punkte) {
     $('schilder').innerHTML = sitz.map((w, i) => {
       const r = w * Math.PI / 180;
       const x = Math.min(384, Math.max(56, 220 + Math.sin(r) * 197)), y = Math.min(421, Math.max(36, 220 + Math.cos(r) * 197));
       const k = i === katze;
-      return `<g transform="translate(${x} ${y})">${k ? `<g fill="#f08a35" stroke="#2b1216" stroke-width="2.5" stroke-linejoin="round"><path d="M-47-4-43-35-16-14Z"/><path d="M47-4 43-35 16-14Z"/></g>` : ''}
+      const fest = punkte && haelt(i);
+      return `<g transform="translate(${x} ${y})"${punkte && !fest ? ' opacity=".6"' : ''}>${k ? `<g fill="#f08a35" stroke="#2b1216" stroke-width="2.5" stroke-linejoin="round"><path d="M-47-4-43-35-16-14Z"/><path d="M47-4 43-35 16-14Z"/></g>` : ''}
         <rect x="-50" y="-16" width="100" height="32" rx="16" fill="${k ? '#f08a35' : '#fff'}" stroke="#2b1216" stroke-width="2.5"/>
         <text x="${punkte ? -9 : 0}" y="5.5" fill="#2b1216">${LEUTE[i].name}</text>
-        <text x="33" y="5.5" fill="#2b1216">${punkte ? String(punkte[i]).replace('-', '−') : ''}</text></g>`;
+        <text x="33" y="5.5" fill="#2b1216">${punkte ? String(punkte[i]).replace('-', '−') : ''}</text>
+        ${fest ? `<g fill="${k ? '#f08a35' : LEUTE[i].fell}" stroke="#2b1216" stroke-width="2.5"><ellipse cx="-34" cy="15" rx="9" ry="7"/><ellipse cx="34" cy="15" rx="9" ry="7"/></g>` : ''}</g>`;
     }).join('');
   }
 
@@ -152,7 +170,11 @@
   }
 
   // ---------- Spielablauf ----------
-  // Phasen: aus → bereit → rollt → offen → (schluss) → fertig, bei Fehlwurf wieder rollt.
+  // Phasen: aus → bereit (warten auf alle Griffe) → gleich → rollt → offen → (schluss) → fertig.
+  // Nach einem Fehlwurf geht es über pause zurück zu bereit.
+  let griff = null;            // Griff des Menschen: { zeiger, y } oder { taste: true }
+  const greifen = new Set();   // Computergegner, die gerade festhalten
+  const haelt = i => i === 0 ? !!griff : greifen.has(i);
   let s = null, phase = 'aus', wurf = null, letzteRegel = null;
   const uhren = new Set();
   const spaeter = (fn, ms) => { const u = setTimeout(() => { uhren.delete(u); fn(); }, ms); uhren.add(u); };
@@ -192,7 +214,7 @@
   }
 
   function rundeBeginnen() {
-    phase = 'bereit';
+    greifen.clear();
     s.katze = R.katzeIn(s.cfg.rolle, s.runde, s.n);
     s.regel = s.cfg.art === 'zufall' ? R.zufallsregel(s.cfg.wuerfelzahl, letzteRegel) : { art: s.cfg.art, x: s.cfg.x };
     letzteRegel = s.regel;
@@ -202,9 +224,40 @@
     standZeigen();
     const ich = s.katze === 0;
     melde(`Runde ${s.runde + 1} von ${s.runden}. ${ich ? 'Du bist die Katze!' : `${LEUTE[s.katze].name} ist die Katze, du bist eine Maus.`}`);
-    $('hilfe').textContent = ich ? 'Zuschlagen: auf den Tisch tippen oder Leertaste.' : 'Retten: am Tisch ziehen oder kurz tippen, oder Leertaste.';
-    knopf('Gleich geht’s los', false);
-    spaeter(rollen, s.cfg.art === 'zufall' ? 2600 : 1900);
+    $('hilfe').textContent = ich ? 'Griff halten und nach vorne schieben. Tastatur: Leertaste halten, dann Pfeil hoch.'
+      : 'Griff halten und nach hinten ziehen. Tastatur: Leertaste halten, dann Pfeil runter.';
+    bereitmachen();
+  }
+
+  // Alle greifen zu. Gewürfelt wird erst, wenn wirklich jeder festhält.
+  function bereitmachen() {
+    phase = 'bereit';
+    tischDecken(s.n, s.katze, s.punkte);
+    for (let i = 1; i < s.n; i++) if (!greifen.has(i)) spaeter(() => { greifen.add(i); griffePruefen(); }, 350 + Math.random() * 900);
+    griffePruefen();
+  }
+  function griffePruefen() {
+    if (!s || phase === 'aus') return;
+    document.body.classList.toggle('gehalten', !!griff);
+    schilder(s.katze, s.punkte);
+    if (phase !== 'bereit') return;
+    if (!griff) return knopf('Halte deinen Griff fest', false);
+    if (greifen.size < s.n - 1) return knopf('Warten auf die anderen', false);
+    phase = 'gleich';
+    knopf('Alle halten fest!', false);
+    spaeter(rollen, 700 + Math.random() * 500);
+  }
+  function loslassen() {
+    if (!griff) return;
+    griff = null;
+    // Vor dem Ergebnis losgelassen: Der Wurf wird abgebrochen. Liegen die Würfel schon, läuft er weiter.
+    if (s && (phase === 'gleich' || (phase === 'rollt' && !wurf.raus.has(0)))) {
+      stopp();
+      if (phase === 'rollt') { wuerfelZeigen(Array(s.cfg.wuerfelzahl).fill(0), false); melde('Losgelassen! Es wird neu gewürfelt, sobald alle halten.'); }
+      return bereitmachen();
+    }
+    if (phase === 'offen' && amZug()) mausStellen(0, 0);
+    griffePruefen();
   }
 
   function rollen() {
@@ -212,6 +265,7 @@
     const n = s.cfg.wuerfelzahl;
     wurf = { augen: R.wuerfeln(n), raus: new Set(), zeiten: {}, katzeMs: null };
     tischDecken(s.n, s.katze, s.punkte);
+    if (griff) griff.anker = griff.y;
     knopf('Augen auf die Würfel!', false);
     melde('');
     const ende = performance.now() + 900 + Math.random() * 1500;
@@ -257,7 +311,7 @@
       spaeter(() => {
         phase = 'pause';
         if (!$('meldung').textContent) melde(`${grund()}. Alle bleiben sitzen.`);
-        spaeter(rollen, 900);
+        spaeter(bereitmachen, 900);
       }, schluss);
     }
   }
@@ -279,9 +333,10 @@
       phase = 'pause';
       becherSchlag();
       melde(`${wer} ${du ? 'hast' : 'hat'} als Katze gezuckt (${warum}): 1 Minuspunkt.`);
-      spaeter(rollen, 2300);
+      spaeter(bereitmachen, 2300);
     } else {
       wurf.raus.add(i);
+      greifen.delete(i);
       ziehen(i);
       melde(`${wer} ${du ? 'hast' : 'hat'} falsch gezogen (${warum}): 1 Minuspunkt.`);
     }
@@ -382,29 +437,31 @@
     }
   }
 
-  let zug = null;
+  // Mäuse ziehen nach hinten (unten), die Katze schiebt nach vorne (oben).
+  // Beide müssen gleich weit kommen, damit niemand einen Vorteil hat.
+  const WEG = 14;
   const amZug = () => s && s.katze !== 0 && (phase === 'rollt' || phase === 'offen') && !wurf.raus.has(0) && wurf.zeiten[0] === undefined;
+
   $('tisch').addEventListener('pointerdown', e => {
-    if (!s || phase === 'aus' || !e.isPrimary) return;
+    if (!s || phase === 'aus' || griff || !e.isPrimary || !e.target.closest('#griff')) return;
     e.preventDefault();
-    if (s.katze === 0) return handeln(e.timeStamp); // Katze: jede Berührung ist ein Schlag
-    zug = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+    griff = { zeiger: e.pointerId, y: e.clientY, anker: e.clientY };
     $('tisch').setPointerCapture(e.pointerId);
+    griffePruefen();
   });
   $('tisch').addEventListener('pointermove', e => {
-    if (!zug || !e.isPrimary) return;
-    const weit = Math.hypot(e.clientX - zug.x, e.clientY - zug.y);
-    if (weit >= 16) { zug = null; handeln(e.timeStamp); }
+    if (!s || griff?.zeiger !== e.pointerId) return;
+    griff.y = e.clientY;
+    if (griff.fertig === wurf || !wurf) return;
+    const vor = s.katze === 0 ? -1 : 1;
+    // Ausholen in die Gegenrichtung ist erlaubt, der Weg zählt dann von dort.
+    if ((griff.y - griff.anker) * vor < 0) griff.anker = griff.y;
+    const weit = (griff.y - griff.anker) * vor;
+    if (weit >= WEG && phase !== 'bereit' && phase !== 'gleich') { griff.fertig = wurf; handeln(e.timeStamp); }
     else if (amZug()) mausStellen(0, weit / 3);
   });
-  $('tisch').addEventListener('pointerup', e => {
-    if (!zug || !e.isPrimary) return;
-    const kurz = e.timeStamp - zug.t < 250;
-    zug = null;
-    if (kurz) handeln(e.timeStamp); // Finger auflegen und wieder abheben ist erlaubt, kurzes Tippen zieht
-    else if (amZug()) mausStellen(0, 0);
-  });
-  $('tisch').addEventListener('pointercancel', () => { zug = null; });
+  for (const art of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    $('tisch').addEventListener(art, e => { if (griff?.zeiger === e.pointerId) loslassen(); });
 
   function weiter() {
     if (cfg.ton) try { audio ??= new AudioContext(); audio.resume(); } catch {}
@@ -413,24 +470,35 @@
     else if (phase === 'fertig') s.runde < s.runden ? rundeBeginnen() : ergebnis();
   }
   $('los').onclick = weiter;
-  $('ende').onclick = () => { stopp(); s = null; phase = 'aus'; ansicht(false); vorschau(); };
+  $('ende').onclick = () => { stopp(); s = null; griff = null; phase = 'aus'; ansicht(false); vorschau(); };
 
+  // Tastatur: Leertaste hält den Griff, die Pfeiltaste in der eigenen Richtung zieht oder schiebt.
   addEventListener('keydown', e => {
-    if (e.code !== 'Space' || phase === 'aus' || e.target.closest('header')) return;
-    e.preventDefault();
-    if (e.repeat) return;
-    if (!$('los').disabled) weiter();
-    else handeln(e.timeStamp);
+    if (!s || phase === 'aus' || e.target.closest('header')) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (!$('los').disabled) weiter();
+      if (phase !== 'aus' && !griff) { griff = { taste: true }; griffePruefen(); }
+    } else if (e.code === 'ArrowUp' || e.code === 'ArrowDown') {
+      if (!griff) return;
+      e.preventDefault();
+      if (!e.repeat && (e.code === 'ArrowUp') === (s.katze === 0)) handeln(e.timeStamp);
+    }
   });
   addEventListener('keyup', e => {
-    if (e.code === 'Space' && phase !== 'aus' && !e.target.closest('header')) e.preventDefault();
+    if (e.code !== 'Space' || phase === 'aus' || e.target.closest('header')) return;
+    e.preventDefault();
+    if (griff?.taste) loslassen();
   });
+  addEventListener('blur', () => { if (griff?.taste) loslassen(); });
 
   // Tab gewechselt: laufenden Wurf verwerfen, Runde später neu beginnen.
   function anhalten() {
     if (!s || phase === 'aus' || phase === 'fertig') return;
     stopp();
     phase = 'halt';
+    griff = null;
     tischDecken(s.n, s.katze, s.punkte);
     melde('Pause. Der Wurf zählt nicht.');
     knopf('Weiterspielen');

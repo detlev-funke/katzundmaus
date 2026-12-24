@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Katz und Maus</title>
-<meta name="claude:search" content="Reaktionsspiel mit Würfeln für eine Person gegen Computergegner. Mäuse stehen auf einem runden Käsetisch: Gilt der Auslöser, zieht man seine Maus am Seil weg oder schlägt als Katze mit dem Becher zu. Wer falsch zuckt, verliert einen Punkt. Digitale Fassung des Becher-und-Mäuse-Partyspiels, rot karierte Tischdecke.">
+<meta name="claude:search" content="Reaktionsspiel mit Würfeln für eine Person gegen Computergegner. Mäuse stehen auf einem runden Käsetisch: Gilt der Auslöser, zieht man seine Maus am Griff nach hinten weg oder schiebt als Katze den Becher nach vorne. Wer falsch zuckt, verliert einen Punkt. Digitale Fassung des Becher-und-Mäuse-Partyspiels, rot karierte Tischdecke.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="stil.css">
@@ -20,7 +20,7 @@
       <p id="regel"></p>
       <div id="wuerfel" role="img" aria-label="Würfel"></div>
     </div>
-    <svg id="tisch" viewBox="0 0 440 440" role="img" aria-label="Runder Tisch mit Mäusen und Becher">
+    <svg id="tisch" viewBox="0 0 440 506" role="img" aria-label="Runder Tisch mit Mäusen und Becher">
       <defs>
         <clipPath id="rand"><circle cx="220" cy="220" r="203"/></clipPath>
         <radialGradient id="kaese" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#ffdf5e"/><stop offset="1" stop-color="#f9b916"/></radialGradient>
@@ -35,6 +35,7 @@
       <g id="seile" clip-path="url(#rand)"></g>
       <g id="maeuse"></g>
       <g id="becherlage" clip-path="url(#rand)"></g>
+      <g id="griff"></g>
       <g id="schilder"></g>
     </svg>
     <p id="meldung" aria-live="polite"></p>
@@ -67,6 +68,7 @@
     </fieldset>
     <h2>So geht’s</h2>
     <ul>
+      <li>Halte deinen Griff fest. Erst wenn alle halten, rollen die Würfel. Mäuse ziehen nach hinten, die Katze schiebt nach vorne.</li>
       <li>Gilt der Auslöser, retten sich die Mäuse und die Katze schlägt zu. Jede gerettete Maus bekommt 1 Punkt, die Katze 1 Punkt pro gefangener Maus.</li>
       <li>Zieht eine Maus ohne Auslöser, verliert sie 1 Punkt.</li>
       <li>Antäuschen ist verboten: Jedes Zucken der Katze ohne Auslöser kostet sie 1 Punkt.</li>
