@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Katz und Maus</title>
-<meta name="claude:search" content="Reaktionsspiel mit Würfeln für eine Person gegen Computergegner. Mäuse stehen auf einem runden Käsetisch: Gilt der Auslöser, zieht man seine Maus am Griff nach hinten weg oder schiebt als Katze den Becher nach vorne. Wer falsch zuckt, verliert einen Punkt. Digitale Fassung des Becher-und-Mäuse-Partyspiels, rot karierte Tischdecke.">
+<meta name="claude:search" content="Reaktionsspiel mit Würfeln für eine Person gegen Computergegner. Mäuse stehen auf einem runden Holztisch: Gilt der Auslöser, zieht man seine Maus am Griff nach hinten weg oder schiebt als Katze den Becher nach vorne. Wer falsch zuckt, verliert einen Punkt. Digitale Fassung des Becher-und-Mäuse-Partyspiels, dunkler Holztisch mit gravierten Holzschildern.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Nunito:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="stil.css">
 </head>
 <body>
@@ -20,37 +20,28 @@
       <p id="regel"></p>
       <div id="wuerfel" role="img" aria-label="Würfel"></div>
     </div>
-    <svg id="tisch" viewBox="0 0 440 486" role="img" aria-label="Runder Tisch mit Mäusen und Becher">
+    <svg id="tisch" viewBox="-18 -14 476 514" role="img" aria-label="Runder Tisch mit Mäusen und Becher">
       <defs>
         <clipPath id="rand"><circle cx="220" cy="220" r="203"/></clipPath>
-        <radialGradient id="kaese" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#ffdf5e"/><stop offset="1" stop-color="#f9b916"/></radialGradient>
-        <linearGradient id="blech" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3d8fd0"/><stop offset="1" stop-color="#134f86"/></linearGradient>
+        <radialGradient id="nussbaum" cx=".4" cy=".32" r=".8"><stop offset="0" stop-color="#8a5a38"/><stop offset="1" stop-color="#5f3a22"/></radialGradient>
+        <linearGradient id="blech" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#33707c"/><stop offset="1" stop-color="#143d48"/></linearGradient>
         <linearGradient id="holz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbeccb"/><stop offset="1" stop-color="#e8c998"/></linearGradient>
-        <clipPath id="formgross"><rect x="-88" y="-25" width="176" height="46" rx="23"/></clipPath>
-        <clipPath id="formklein"><rect x="-50" y="-16" width="100" height="29" rx="14.5"/></clipPath>
-        <g id="holzgross">
-          <rect x="-86" y="-19" width="176" height="50" rx="25" fill="#000" opacity=".22"/>
-          <rect x="-88" y="-25" width="176" height="50" rx="25" fill="#bf9058"/>
+        <clipPath id="form"><rect x="-88" y="-25" width="176" height="46" rx="23"/></clipPath>
+        <g id="holzschild">
+          <rect x="-86" y="-18" width="176" height="50" rx="25" fill="#000" opacity=".25"/>
+          <rect x="-88" y="-25" width="176" height="50" rx="25" fill="#b98d58"/>
           <rect x="-88" y="-25" width="176" height="46" rx="23" fill="url(#holz)"/>
-          <g clip-path="url(#formgross)" fill="none" stroke="#c08f55" stroke-width="1.6" opacity=".75">
-            <path d="M-90-19C-50-23-10-15 30-19S75-21 90-18M-90-12C-55-17-25-7 15-12S70-8 90-12M-90-3C-70-6-55 1-30-3S45 3 90-4M-90 6C-72 3-62 1-48 2S-28 6-10 5 50 10 90 4M-90 11C-70 14-60 16-46 15S-20 11 10 13 60 9 90 12M-90 18C-40 20 0 15 40 18S70 17 90 19"/>
-            <ellipse cx="-47" cy="8.5" rx="9" ry="4"/><ellipse cx="-47" cy="8.5" rx="4" ry="1.6" fill="#c08f55"/>
-          </g>
-          <rect x="-88" y="-25" width="176" height="50" rx="25" fill="none" stroke="#5a3418" stroke-width="2.5"/>
-        </g>
-        <g id="holzklein">
-          <rect x="-50" y="-16" width="100" height="32" rx="16" fill="#bf9058"/>
-          <rect x="-50" y="-16" width="100" height="29" rx="14.5" fill="url(#holz)"/>
-          <path clip-path="url(#formklein)" d="M-52-11C-25-14 0-8 25-11S45-12 52-10M-52-3C-30-6-10 1 15-3S40 0 52-3M-52 5C-25 2-5 8 20 5S42 7 52 5M-52 10C-20 12 5 8 52 11" fill="none" stroke="#c08f55" stroke-width="1.3" opacity=".7"/>
-          <rect x="-50" y="-16" width="100" height="32" rx="16" fill="none" stroke="#5a3418" stroke-width="2.5"/>
+          <path clip-path="url(#form)" d="M-90-18C-50-22-10-14 30-18S75-20 90-17M-90-11C-55-15-25-7 15-11S70-8 90-11M-90-2C-70-5-55 1-30-3S45 3 90-4M-90 6C-60 2-30 8 0 5S50 10 90 4M-90 13C-50 17-20 10 20 14S60 11 90 14" fill="none" stroke="#c79c66" stroke-width="1.2" opacity=".55"/>
+          <rect x="-86" y="-23" width="172" height="42" rx="21" fill="none" stroke="#fffaf0" stroke-width="1.2" opacity=".7"/>
+          <rect x="-88" y="-25" width="176" height="50" rx="25" fill="none" stroke="#5a3418" stroke-width="1.6"/>
         </g>
       </defs>
-      <circle cx="226" cy="230" r="207" fill="#000" opacity=".22"/>
-      <circle cx="220" cy="220" r="209" fill="#d98a06"/>
-      <circle cx="220" cy="220" r="203" fill="url(#kaese)"/>
-      <g fill="#e39c0c"><circle cx="118" cy="112" r="21"/><circle cx="330" cy="128" r="13"/><circle cx="352" cy="286" r="24"/><circle cx="96" cy="300" r="15"/><circle cx="282" cy="352" r="11"/><circle cx="168" cy="66" r="9"/><circle cx="150" cy="362" r="19"/></g>
-      <g fill="#f6b013"><circle cx="121" cy="116" r="17"/><circle cx="332" cy="130" r="10"/><circle cx="355" cy="290" r="20"/><circle cx="98" cy="303" r="12"/><circle cx="153" cy="366" r="15"/></g>
-      <circle cx="220" cy="220" r="74" fill="none" stroke="#b86c00" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>
+      <circle cx="224" cy="229" r="208" fill="#000" opacity=".25"/>
+      <circle cx="220" cy="220" r="209" fill="#472916"/>
+      <circle cx="220" cy="220" r="205" fill="#a1704a"/>
+      <circle cx="220" cy="220" r="203" fill="url(#nussbaum)"/>
+      <path clip-path="url(#rand)" d="M10 27q40 -1.5 79 -1.8q52 -5.7 104 0.3q51 -4.0 102 -1.7q48 -6.0 96 -1.6q48 -6.2 97 0.3M10 45q55 1.8 110 1.8q53 1.2 106 -1.8q42 -6.3 84 1.4q44 -1.1 88 0.2q53 -2.7 106 1.3M10 51q54 1.0 107 -1.2q38 0.7 76 -1.7q36 1.7 73 -0.0q52 -1.0 104 -0.7q54 5.9 107 -0.6M10 65q40 2.8 81 -1.0q53 -2.8 106 -0.0q46 3.2 91 -0.8q37 -5.3 74 -0.3q59 -2.2 118 1.7M10 79q56 -5.9 112 0.2q60 5.3 120 -0.7q57 -2.1 114 -0.0q50 -6.0 99 -1.6M10 91q57 2.3 114 -1.8q57 -2.7 114 0.3q56 4.5 113 -0.9q47 5.4 94 -0.6M10 110q46 -4.6 92 -1.5q36 -3.9 73 -0.9q58 -3.5 117 -0.4q50 -5.9 101 -0.2q52 -3.1 105 -1.5M10 118q52 -3.1 105 -0.3q46 2.6 92 -0.5q42 -4.9 84 -1.3q42 2.2 84 -2.0q54 -4.4 107 -0.9M10 129q52 -1.8 104 0.3q39 2.7 78 0.1q54 2.2 109 1.0q50 5.6 99 1.1q56 4.2 113 -0.4M10 144q38 -0.3 76 -0.4q41 -6.1 82 -1.2q40 -5.5 80 0.4q38 -7.0 76 -1.4q38 6.3 76 0.5q37 5.2 74 0.5M10 155q43 6.4 86 0.4q50 -5.3 100 1.4q50 -0.3 99 -0.8q40 -5.6 79 -0.6q43 -0.3 86 0.8M10 171q42 6.3 83 0.1q40 2.7 79 1.7q59 0.4 118 1.9q38 2.7 75 -1.0q46 5.7 93 -0.6M10 182q52 3.9 104 -0.7q42 1.6 84 1.2q59 4.9 118 1.2q48 3.4 95 -1.1q52 -0.1 103 0.9M10 201q60 -3.1 120 -1.0q57 1.5 114 -0.6q58 6.8 116 1.8q46 -5.9 93 -1.6M10 210q46 -4.1 91 0.5q54 4.8 109 -0.1q56 -2.2 111 0.6q56 -5.3 112 -0.4M10 225q41 -0.3 82 -1.3q60 1.9 120 -1.7q58 -1.5 116 -0.4q38 3.1 75 -1.3q39 -6.6 78 0.4M10 236q56 -5.0 111 1.3q50 2.2 100 -0.6q52 0.7 105 -1.9q58 2.1 116 0.1M10 252q48 6.8 97 -1.2q42 -6.6 83 -1.1q51 -3.6 102 0.3q43 0.6 86 1.3q36 5.7 73 -0.6M10 262q54 4.4 107 0.1q51 -5.2 102 -1.4q51 -6.7 102 -0.2q40 1.5 81 1.1q40 -4.6 79 -0.1M10 277q52 -6.1 105 0.7q52 0.8 103 1.1q38 5.4 76 -1.8q41 -3.1 82 1.1q51 -0.7 102 -1.9M10 291q37 -0.8 74 0.5q51 1.5 102 -1.2q44 -0.7 87 0.1q50 0.1 100 -1.0q52 5.3 103 1.8M10 299q52 5.5 105 -1.2q49 -5.1 98 -1.5q49 -2.6 98 0.7q48 -6.0 97 0.7q60 -5.3 120 1.1M10 318q56 2.2 111 -1.4q39 6.5 78 -1.1q38 -1.4 76 -0.1q56 4.7 112 -1.4q48 6.9 97 -0.4M10 326q46 -2.5 92 0.9q36 -2.3 71 -0.2q58 -6.7 115 -0.7q54 -2.9 109 1.8q38 6.8 77 1.2M10 344q38 -5.8 76 -0.9q60 -4.5 119 1.0q48 4.9 97 0.7q43 -1.3 86 0.1q51 1.0 102 0.8M10 350q36 4.2 73 -1.3q37 -3.2 74 -1.9q38 4.2 75 -1.7q42 -6.1 84 1.5q50 -6.8 99 2.0q48 6.0 96 -0.9M10 363q52 2.9 103 1.8q40 -3.3 80 -1.3q44 1.8 89 0.1q42 -2.9 83 0.0q40 -3.2 81 1.2M10 383q36 -6.8 72 0.9q52 6.7 105 0.1q42 6.1 85 -1.6q56 -0.9 111 -0.0q48 6.6 95 -0.8M10 390q42 -2.2 84 1.3q58 3.2 115 -1.4q46 6.7 92 1.3q35 -6.0 70 1.0q43 -1.0 86 -1.8M10 406q47 5.2 94 0.7q44 1.4 88 0.8q36 -0.6 72 -1.4q49 -6.9 98 -0.5q46 6.6 91 0.2M10 416q44 -3.9 89 -1.3q46 -1.7 91 -0.1q51 2.2 102 -1.0q60 -6.9 119 -0.9q38 -5.0 75 0.3" fill="none" stroke="#3d2212" stroke-width="1.3" opacity=".28"/>
+      <circle cx="220" cy="220" r="76" fill="none" stroke="#d9b26a" stroke-width="1.6" opacity=".75"/>
       <g id="seile" clip-path="url(#rand)"></g>
       <g id="maeuse"></g>
       <g id="becherlage" clip-path="url(#rand)"></g>

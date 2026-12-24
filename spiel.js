@@ -7,11 +7,11 @@
   // tempo: kleiner = schneller. patzer: Vielfaches der Patzerquote.
   const LEUTE = [
     { name: 'Du', fell: '#ffffff', ohr: '#f7a8b8' },
-    { name: 'Flitzi', fell: '#8fa3b5', ohr: '#e7b7c0', tempo: 0.9, patzer: 1.8 },
-    { name: 'Käthe', fell: '#9a5b34', ohr: '#e8a98c', tempo: 1.08, patzer: 0.4 },
-    { name: 'Mampf', fell: '#5b5560', ohr: '#c99aa8', tempo: 1.12, patzer: 1.1 },
-    { name: 'Socke', fell: '#f09aa9', ohr: '#fbd5db', tempo: 1, patzer: 1 },
-    { name: 'Krümel', fell: '#d9b48a', ohr: '#f2c3b0', tempo: 0.96, patzer: 1.3 },
+    { name: 'Flitzi', fell: '#a9bccb', ohr: '#e7b7c0', tempo: 0.9, patzer: 1.8 },
+    { name: 'Käthe', fell: '#cf8a56', ohr: '#e8a98c', tempo: 1.08, patzer: 0.4 },
+    { name: 'Mampf', fell: '#8f8996', ohr: '#c99aa8', tempo: 1.12, patzer: 1.1 },
+    { name: 'Socke', fell: '#eeb0b8', ohr: '#fbd5db', tempo: 1, patzer: 1 },
+    { name: 'Krümel', fell: '#ecd5ae', ohr: '#f2c3b0', tempo: 0.96, patzer: 1.3 },
   ];
 
   // ---------- Einstellungen ----------
@@ -99,15 +99,16 @@
     <path d="M8-13C14-3 15 8 11 17 20 10 16-4 8-13Z" fill="#000" opacity=".14"/>
     <g fill="#2b1216"><circle cx="-5" cy="-14" r="2.4"/><circle cx="5" cy="-14" r="2.4"/></g>
     <circle cy="-27" r="3.6" fill="#e8476a"/>`;
-  // Der Arm des Menschen endet an seinem Schild, die Arme der anderen reichen bis zum Tischrand.
-  const becherForm = mensch => `
-    <path d="M0 40V${mensch ? 112 : 330}" stroke="#2b1216" stroke-width="47"/><path d="M0 40V${mensch ? 112 : 330}" stroke="#f08a35" stroke-width="42"/>
-    ${mensch ? '' : '<path d="M-21 104h42M-21 124h42M-21 144h42" stroke="#c9621a" stroke-width="7"/>'}
+  // Schild und Becher sind durch den Arm verbunden: Abstand des Schilds zur Mitte und Schubweg.
+  const RAND = i => i === 0 ? 224 : 196;
+  const SCHUB = i => i === 0 ? 112 : 84;
+  const becherForm = katze => `
+    <path d="M0 40V${katze ? 98 : 120}" stroke="#2b1216" stroke-width="46"/><path d="M0 40V${katze ? 98 : 120}" stroke="#e58a3c" stroke-width="42"/>
     <circle class="schatten" cx="7" cy="9" r="66" fill="#000" opacity=".25"/>
-    <circle r="66" fill="#0d3a63"/><circle r="61" fill="url(#blech)"/>
-    <circle r="46" fill="none" stroke="#0d3a63" stroke-width="4"/>
-    <path d="M-50-24A55 55 0 0 1-14-53" fill="none" stroke="#bfe2ff" stroke-width="6" stroke-linecap="round"/>
-    <g fill="#f08a35" stroke="#2b1216" stroke-width="2.5"><ellipse cx="-21" cy="57" rx="11" ry="16"/><ellipse cx="21" cy="57" rx="11" ry="16"/><ellipse cx="0" cy="53" rx="12" ry="17"/></g>
+    <circle r="66" fill="#0c2a33"/><circle r="63" fill="url(#blech)"/>
+    <circle r="55" fill="none" stroke="#d9b26a" stroke-width="2"/><circle r="44" fill="none" stroke="#0c2a33" stroke-width="2" opacity=".6"/>
+    <path d="M-54-26A60 60 0 0 1-20-56" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".45"/>
+    <g fill="#e58a3c" stroke="#2b1216" stroke-width="2"><ellipse cx="-21" cy="57" rx="11" ry="16"/><ellipse cx="21" cy="57" rx="11" ry="16"/><ellipse cx="0" cy="53" rx="12" ry="17"/></g>
     <g id="fangzahl"></g>`;
 
   let sitz = [];
@@ -115,10 +116,12 @@
     sitz = Array.from({ length: anzahl }, (_, i) => winkel(i, anzahl));
     const m = sitz.map((_, i) => i).filter(i => i !== katze);
     $('tisch').classList.add('sofort');
-    $('seile').innerHTML = m.map(i => `<g class="seil" id="seil${i}"><path d="M0 22C14 60-14 100 0 135V330" fill="none" stroke="#7a3d12" stroke-width="6"/><path d="M0 22C14 60-14 100 0 135V330" fill="none" stroke="#fff3cf" stroke-width="3" stroke-dasharray="6 3"/></g>`).join('');
+    $('seile').innerHTML = m.map(i => `<g class="seil" id="seil${i}"><path d="M0 22C14 60-14 100 0 135V330" fill="none" stroke="#4a2a12" stroke-width="5"/><path d="M0 22C14 60-14 100 0 135V330" fill="none" stroke="#efdfbd" stroke-width="3" stroke-dasharray="6 2"/></g>`).join('');
     $('maeuse').innerHTML = m.map(i => `<g class="maus" id="maus${i}">${mausForm(LEUTE[i])}</g>`).join('');
-    $('becherlage').innerHTML = `<g class="becher" id="becher">${becherForm(katze === 0)}</g>`;
-    griffZeichnen(katze === 0);
+    $('becherlage').innerHTML = `<g class="becher" id="becher">${becherForm(katze)}</g>`;
+    const platte = i => `<g class="${i === katze ? 'schubgriff' : 'zuggriff'}" id="schild${i}"></g>`;
+    $('griff').innerHTML = `${platte(0)}<rect x="110" y="${katze === 0 ? 290 : 404}" width="220" height="${katze === 0 ? 210 : 94}" fill="transparent"/>`;
+    $('schilder').innerHTML = sitz.map((_, i) => i ? platte(i) : '').join('');
     m.forEach(i => mausStellen(i, 0));
     becherStellen(katze, false);
     schilder(katze, punkte);
@@ -128,40 +131,34 @@
   function mausStellen(i, zug) {
     const t = `translate(220px,220px) rotate(${-sitz[i]}deg) translate(0px,${37 + zug}px)`;
     $(`maus${i}`).style.transform = $(`seil${i}`).style.transform = t;
-    if (i === 0) $('griffteil').style.transform = `translate(220px,${GRIFF + Math.min(zug, 24)}px)`;
+    schildStellen(i, Math.min(zug, i === 0 ? 24 : 12));
   }
   function becherStellen(katze, unten) {
-    $('becher').style.transform = `translate(220px,220px) rotate(${-sitz[katze]}deg) translate(0px,${unten ? 0 : 126}px) scale(${unten ? 1.06 : 0.9})`;
-    if (katze === 0) $('griffteil').style.transform = `translate(220px,${GRIFF - (unten ? 126 : 0)}px)`;
+    $('becher').style.transform = `translate(220px,220px) rotate(${-sitz[katze]}deg) translate(0px,${unten ? 0 : 112}px) scale(${unten ? 1.06 : 0.9})`;
+    schildStellen(katze, unten ? -SCHUB(katze) : 0);
   }
-  // Das Namensschild ist der Griff. Das eigene liegt groß vorne am Tisch, zeigt mit Pfeilen
-  // die Richtung und bewegt sich beim Ziehen oder Schieben mit.
-  const GRIFF = 444;
-  function griffZeichnen(katze) {
-    $('griff').innerHTML = `<g id="griffteil" class="${katze ? 'schubgriff' : 'zuggriff'}"></g>
-      <rect x="110" y="${katze ? 290 : 404}" width="220" height="${katze ? 204 : 90}" fill="transparent"/>`;
+  function schildStellen(i, weiter) {
+    $(`schild${i}`).style.transform = `translate(220px,220px) rotate(${-sitz[i]}deg) translate(0px,${RAND(i) + weiter}px)`;
   }
+
+  // Das Namensschild ist der Griff. Es liegt quer zum Seil am Tischrand und bewegt sich beim
+  // Ziehen oder Schieben mit. Nur das eigene zeigt mit Pfeilen die Richtung.
   // Pfoten am Schild: hält fest. Blass: hält noch nicht.
+  const gravur = (x, text) => [[1.3, '#fffaf0'], [-0.7, '#3a210c'], [0, '#6e4822']]
+    .map(([dy, farbe]) => `<text x="${x}" y="${7 + dy}" fill="${farbe}">${text}</text>`).join('');
   function schild(i, katze, punkte) {
     const ich = i === 0, k = i === katze, fest = punkte && haelt(i);
-    const b = ich ? 88 : 50, h = ich ? 25 : 16, stand = punkte ? String(punkte[i]).replace('-', '−') : '';
-    const pfeil = x => `<path d="M${x - 9} -8 ${x} 1 ${x + 9} -8M${x - 9} 3 ${x} 12 ${x + 9} 3"/>`;
-    return `${k ? `<g fill="#f08a35" stroke="#2b1216" stroke-width="2.5" stroke-linejoin="round"><path d="M${3 - b} ${12 - h}L${7 - b} ${-19 - h}L${34 - b} ${2 - h}Z"/><path d="M${b - 3} ${12 - h}L${b - 7} ${-19 - h}L${b - 34} ${2 - h}Z"/></g>` : ''}
-      <use href="#holz${ich ? 'gross' : 'klein'}"/>
-      ${ich ? `<g class="pfeile" fill="none" stroke="#6b3d17" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"${k ? ' transform="scale(1 -1)"' : ''}>${pfeil(-62)}${pfeil(62)}</g>` : ''}
-      <g fill="#3d200c"${ich ? ' class="gross"' : ''}><text x="${!punkte ? 0 : ich ? -15 : -9}" y="${ich ? 7.5 : 5.5}">${LEUTE[i].name}</text><text x="${ich ? 23 : 33}" y="${ich ? 7.5 : 5.5}">${stand}</text></g>
-      ${fest ? `<g fill="${k ? '#f08a35' : LEUTE[i].fell}" stroke="#2b1216" stroke-width="2.5">${[-1, 1].map(v => `<ellipse cx="${v * (b - (ich ? 26 : 16))}" cy="${h - 1}" rx="${ich ? 13 : 9}" ry="${ich ? 9 : 7}"/>`).join('')}</g>` : ''}`;
+    const kopf = sitz[i] > 90 && sitz[i] < 270; // gegenüber: Schrift umdrehen, damit sie lesbar bleibt
+    const pfeil = x => `<path d="M${x - 9} -9 ${x} 0 ${x + 9} -9M${x - 9} 2 ${x} 11 ${x + 9} 2"/>`;
+    return `<g${punkte && !fest && !ich ? ' opacity=".55"' : ''}>
+      ${ich && !k ? '<path d="M0-52V-20" stroke="#4a2a12" stroke-width="5"/><path d="M0-52V-20" stroke="#efdfbd" stroke-width="3" stroke-dasharray="6 2"/>' : ''}
+      ${k ? '<g fill="#e58a3c" stroke="#2b1216" stroke-width="2" stroke-linejoin="round"><path d="M-84-12L-80-43L-52-22Z"/><path d="M84-12L80-43L52-22Z"/></g>' : ''}
+      <g${kopf ? ' transform="rotate(180)"' : ''}><use href="#holzschild"/>
+        ${gravur(!punkte ? 0 : ich ? -14 : -13, LEUTE[i].name)}${punkte ? gravur(ich ? 27 : 60, String(punkte[i]).replace('-', '−')) : ''}</g>
+      ${ich ? `<g class="pfeile" fill="none" stroke="#6e4822" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"${k ? ' transform="scale(1 -1)"' : ''}>${pfeil(-62)}${pfeil(62)}</g>` : ''}
+      ${fest ? `<g fill="${k ? '#e58a3c' : LEUTE[i].fell}" stroke="#2b1216" stroke-width="2"><ellipse cx="-62" cy="24" rx="13" ry="8"/><ellipse cx="62" cy="24" rx="13" ry="8"/></g>` : ''}</g>`;
   }
-  function schilder(katze, punkte) {
-    const seil = katze ? '<path d="M0-52V-20" stroke="#7a3d12" stroke-width="6"/><path d="M0-52V-20" stroke="#fff3cf" stroke-width="3" stroke-dasharray="6 3"/>' : '';
-    $('griffteil').innerHTML = seil + schild(0, katze, punkte);
-    $('schilder').innerHTML = sitz.map((w, i) => {
-      if (i === 0) return '';
-      const r = w * Math.PI / 180;
-      const x = Math.min(384, Math.max(56, 220 + Math.sin(r) * 197)), y = Math.max(36, 220 + Math.cos(r) * 197);
-      return `<g transform="translate(${x} ${y})"${punkte && !haelt(i) ? ' opacity=".6"' : ''}>${schild(i, katze, punkte)}</g>`;
-    }).join('');
-  }
+  const schilder = (katze, punkte) => sitz.forEach((_, i) => { $(`schild${i}`).innerHTML = schild(i, katze, punkte); });
 
   const PUNKTE = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
   // Lage der sechs Seiten am Würfel und die Drehung, die eine Seite nach vorne holt.
@@ -464,7 +461,7 @@
     for (const i of entkommen) { s.punkte[i]++; s.gerettet[i]++; mausStellen(i, 78); }
     s.punkte[s.katze] += gefangen.length;
     s.gefangen[s.katze] += gefangen.length;
-    if (wurf.katzeMs !== null) $('fangzahl').innerHTML = `<text y="13" fill="#fff" transform="rotate(${sitz[s.katze]})" style="font-size:38px">${gefangen.length}</text>`;
+    if (wurf.katzeMs !== null) $('fangzahl').innerHTML = `<text y="13" fill="#f3dfb2" transform="rotate(${sitz[s.katze]})" style="font-size:38px">${gefangen.length}</text>`;
 
     const ich = s.katze === 0 ? wurf.katzeMs : wurf.zeiten[0] ?? null;
     if (ich !== null && (s.best === null || ich < s.best)) s.best = ich;
