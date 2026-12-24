@@ -28,6 +28,7 @@ button,select{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-r
 .spielt #griff{cursor:grab}.gehalten #griff{cursor:grabbing}
 .gehalten .pfeile{opacity:.35}
 #tisch text{font:800 16px Nunito,system-ui,sans-serif;text-anchor:middle}
+#tisch .gross text{font-size:21px}
 .maus,.seil,.zuggriff{transition:transform .12s cubic-bezier(.2,.8,.3,1)}
 .becher,.schubgriff{transition:transform .08s cubic-bezier(.6,0,1,.6)}
 .sofort *{transition:none!important}

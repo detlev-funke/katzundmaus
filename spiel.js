@@ -99,9 +99,10 @@
     <path d="M8-13C14-3 15 8 11 17 20 10 16-4 8-13Z" fill="#000" opacity=".14"/>
     <g fill="#2b1216"><circle cx="-5" cy="-14" r="2.4"/><circle cx="5" cy="-14" r="2.4"/></g>
     <circle cy="-27" r="3.6" fill="#e8476a"/>`;
-  const becherForm = `
-    <path d="M0 40V330" stroke="#2b1216" stroke-width="47"/><path d="M0 40V330" stroke="#f08a35" stroke-width="42"/>
-    <path d="M-21 104h42M-21 124h42M-21 144h42" stroke="#c9621a" stroke-width="7"/>
+  // Der Arm des Menschen endet an seinem Schild, die Arme der anderen reichen bis zum Tischrand.
+  const becherForm = mensch => `
+    <path d="M0 40V${mensch ? 112 : 330}" stroke="#2b1216" stroke-width="47"/><path d="M0 40V${mensch ? 112 : 330}" stroke="#f08a35" stroke-width="42"/>
+    ${mensch ? '' : '<path d="M-21 104h42M-21 124h42M-21 144h42" stroke="#c9621a" stroke-width="7"/>'}
     <circle class="schatten" cx="7" cy="9" r="66" fill="#000" opacity=".25"/>
     <circle r="66" fill="#0d3a63"/><circle r="61" fill="url(#blech)"/>
     <circle r="46" fill="none" stroke="#0d3a63" stroke-width="4"/>
@@ -116,7 +117,7 @@
     $('tisch').classList.add('sofort');
     $('seile').innerHTML = m.map(i => `<g class="seil" id="seil${i}"><path d="M0 22C14 60-14 100 0 135V330" fill="none" stroke="#7a3d12" stroke-width="6"/><path d="M0 22C14 60-14 100 0 135V330" fill="none" stroke="#fff3cf" stroke-width="3" stroke-dasharray="6 3"/></g>`).join('');
     $('maeuse').innerHTML = m.map(i => `<g class="maus" id="maus${i}">${mausForm(LEUTE[i])}</g>`).join('');
-    $('becherlage').innerHTML = `<g class="becher" id="becher">${becherForm}</g>`;
+    $('becherlage').innerHTML = `<g class="becher" id="becher">${becherForm(katze === 0)}</g>`;
     griffZeichnen(katze === 0);
     m.forEach(i => mausStellen(i, 0));
     becherStellen(katze, false);
@@ -127,36 +128,38 @@
   function mausStellen(i, zug) {
     const t = `translate(220px,220px) rotate(${-sitz[i]}deg) translate(0px,${37 + zug}px)`;
     $(`maus${i}`).style.transform = $(`seil${i}`).style.transform = t;
-    if (i === 0) $('griffteil').style.transform = `translate(220px,${466 + Math.min(zug, 24)}px)`;
+    if (i === 0) $('griffteil').style.transform = `translate(220px,${GRIFF + Math.min(zug, 24)}px)`;
   }
   function becherStellen(katze, unten) {
     $('becher').style.transform = `translate(220px,220px) rotate(${-sitz[katze]}deg) translate(0px,${unten ? 0 : 126}px) scale(${unten ? 1.06 : 0.9})`;
-    if (katze === 0) $('griffteil').style.transform = `translate(220px,${466 - (unten ? 126 : 0)}px)`;
+    if (katze === 0) $('griffteil').style.transform = `translate(220px,${GRIFF - (unten ? 126 : 0)}px)`;
   }
-  // Der Griff des Menschen, unten vor dem Tisch: Holzring am Seil oder Katzenarm am Becher.
+  // Das Namensschild ist der Griff. Das eigene liegt groß vorne am Tisch, zeigt mit Pfeilen
+  // die Richtung und bewegt sich beim Ziehen oder Schieben mit.
+  const GRIFF = 444;
   function griffZeichnen(katze) {
-    const pfeil = x => `<path d="M${x - 11} -7 ${x} 5 ${x + 11} -7M${x - 11} 6 ${x} 18 ${x + 11} 6"/>`;
-    $('griff').innerHTML = `
-      <g class="pfeile" transform="translate(220 ${katze ? 470 : 462})${katze ? ' scale(1 -1)' : ''}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${pfeil(-54)}${pfeil(54)}</g>
-      <g id="griffteil" class="${katze ? 'schubgriff' : 'zuggriff'}">${katze
-        ? `<path d="M-23.5-56V8a23.5 23.5 0 0 0 47 0V-56" fill="#f08a35" stroke="#2b1216" stroke-width="2.5"/>
-           <path d="M-21-22h42" stroke="#c9621a" stroke-width="7"/><circle cy="7" r="14" fill="#ffd9b5" stroke="#2b1216" stroke-width="2.5"/>`
-        : `<path d="M0-80V-16" stroke="#7a3d12" stroke-width="6"/><path d="M0-80V-16" stroke="#fff3cf" stroke-width="3" stroke-dasharray="6 3"/>
-           <circle r="17" fill="none" stroke="#2b1216" stroke-width="14"/><circle r="17" fill="none" stroke="#e0a868" stroke-width="9"/>`}</g>
-      <rect x="${katze ? 155 : 140}" y="${katze ? 290 : 420}" width="${katze ? 130 : 160}" height="${katze ? 216 : 86}" fill="transparent"/>`;
+    $('griff').innerHTML = `<g id="griffteil" class="${katze ? 'schubgriff' : 'zuggriff'}"></g>
+      <rect x="110" y="${katze ? 290 : 404}" width="220" height="${katze ? 204 : 90}" fill="transparent"/>`;
   }
-  // Blasse Schilder: hält noch nicht. Mit Pfoten: hält fest.
+  // Pfoten am Schild: hält fest. Blass: hält noch nicht.
+  function schild(i, katze, punkte) {
+    const ich = i === 0, k = i === katze, fest = punkte && haelt(i);
+    const b = ich ? 88 : 50, h = ich ? 25 : 16, stand = punkte ? String(punkte[i]).replace('-', '−') : '';
+    const pfeil = x => `<path d="M${x - 9} -8 ${x} 1 ${x + 9} -8M${x - 9} 3 ${x} 12 ${x + 9} 3"/>`;
+    return `${k ? `<g fill="#f08a35" stroke="#2b1216" stroke-width="2.5" stroke-linejoin="round"><path d="M${3 - b} ${12 - h}L${7 - b} ${-19 - h}L${34 - b} ${2 - h}Z"/><path d="M${b - 3} ${12 - h}L${b - 7} ${-19 - h}L${b - 34} ${2 - h}Z"/></g>` : ''}
+      <rect x="${-b}" y="${-h}" width="${2 * b}" height="${2 * h}" rx="${h}" fill="${k ? '#f08a35' : '#fff'}" stroke="#2b1216" stroke-width="2.5"/>
+      ${ich ? `<g class="pfeile" fill="none" stroke="#2b1216" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"${k ? ' transform="scale(1 -1)"' : ''}>${pfeil(-62)}${pfeil(62)}</g>` : ''}
+      <g fill="#2b1216"${ich ? ' class="gross"' : ''}><text x="${!punkte ? 0 : ich ? -15 : -9}" y="${ich ? 7.5 : 5.5}">${LEUTE[i].name}</text><text x="${ich ? 23 : 33}" y="${ich ? 7.5 : 5.5}">${stand}</text></g>
+      ${fest ? `<g fill="${k ? '#f08a35' : LEUTE[i].fell}" stroke="#2b1216" stroke-width="2.5">${[-1, 1].map(v => `<ellipse cx="${v * (b - (ich ? 26 : 16))}" cy="${h - 1}" rx="${ich ? 13 : 9}" ry="${ich ? 9 : 7}"/>`).join('')}</g>` : ''}`;
+  }
   function schilder(katze, punkte) {
+    const seil = katze ? '<path d="M0-52V-20" stroke="#7a3d12" stroke-width="6"/><path d="M0-52V-20" stroke="#fff3cf" stroke-width="3" stroke-dasharray="6 3"/>' : '';
+    $('griffteil').innerHTML = seil + schild(0, katze, punkte);
     $('schilder').innerHTML = sitz.map((w, i) => {
+      if (i === 0) return '';
       const r = w * Math.PI / 180;
-      const x = Math.min(384, Math.max(56, 220 + Math.sin(r) * 197)), y = Math.min(421, Math.max(36, 220 + Math.cos(r) * 197));
-      const k = i === katze;
-      const fest = punkte && haelt(i);
-      return `<g transform="translate(${x} ${y})"${punkte && !fest ? ' opacity=".6"' : ''}>${k ? `<g fill="#f08a35" stroke="#2b1216" stroke-width="2.5" stroke-linejoin="round"><path d="M-47-4-43-35-16-14Z"/><path d="M47-4 43-35 16-14Z"/></g>` : ''}
-        <rect x="-50" y="-16" width="100" height="32" rx="16" fill="${k ? '#f08a35' : '#fff'}" stroke="#2b1216" stroke-width="2.5"/>
-        <text x="${punkte ? -9 : 0}" y="5.5" fill="#2b1216">${LEUTE[i].name}</text>
-        <text x="33" y="5.5" fill="#2b1216">${punkte ? String(punkte[i]).replace('-', '−') : ''}</text>
-        ${fest ? `<g fill="${k ? '#f08a35' : LEUTE[i].fell}" stroke="#2b1216" stroke-width="2.5"><ellipse cx="-34" cy="15" rx="9" ry="7"/><ellipse cx="34" cy="15" rx="9" ry="7"/></g>` : ''}</g>`;
+      const x = Math.min(384, Math.max(56, 220 + Math.sin(r) * 197)), y = Math.max(36, 220 + Math.cos(r) * 197);
+      return `<g transform="translate(${x} ${y})"${punkte && !haelt(i) ? ' opacity=".6"' : ''}>${schild(i, katze, punkte)}</g>`;
     }).join('');
   }
 
@@ -268,6 +271,7 @@
 
   function ansicht(laeuft) {
     document.body.classList.toggle('spielt', laeuft);
+    document.body.classList.toggle('gehalten', !!griff);
     $('ende').hidden = !laeuft;
     $('wahl').hidden = laeuft;
     $('stand').hidden = !s;
@@ -285,7 +289,13 @@
 
   function rundeBeginnen() {
     greifen.clear();
+    const vorher = s.katze;
     s.katze = R.katzeIn(s.cfg.rolle, s.runde, s.n);
+    // Neue Rolle heißt anderer Griff und andere Richtung: bewusst neu zugreifen.
+    const wechsel = griff && vorher !== undefined && (vorher === 0) !== (s.katze === 0);
+    if (wechsel) griff = null;
+    // Wer einfach weiter festhält, bekommt trotzdem Zeit, Rolle und Auslöser zu lesen.
+    s.ab = performance.now() + (s.cfg.art === 'zufall' ? 2800 : 1800);
     s.regel = s.cfg.art === 'zufall' ? R.zufallsregel(s.cfg.wuerfelzahl, letzteRegel) : { art: s.cfg.art, x: s.cfg.x };
     letzteRegel = s.regel;
     $('regel').textContent = R.name(s.regel);
@@ -293,9 +303,9 @@
     wuerfelLeeren();
     standZeigen();
     const ich = s.katze === 0;
-    melde(`Runde ${s.runde + 1} von ${s.runden}. ${ich ? 'Du bist die Katze!' : `${LEUTE[s.katze].name} ist die Katze, du bist eine Maus.`}`);
-    $('hilfe').textContent = ich ? 'Griff halten und nach vorne schieben. Tastatur: Leertaste halten, dann Pfeil hoch.'
-      : 'Griff halten und nach hinten ziehen. Tastatur: Leertaste halten, dann Pfeil runter.';
+    melde(`Runde ${s.runde + 1} von ${s.runden}. ${ich ? 'Du bist die Katze!' : `${LEUTE[s.katze].name} ist die Katze, du bist eine Maus.`}${wechsel ? ' Greif neu zu!' : ''}`);
+    $('hilfe').textContent = ich ? 'Halte dein Namensschild fest und schieb es nach vorne. Tastatur: Leertaste halten, dann Pfeil hoch.'
+      : 'Halte dein Namensschild fest und zieh es nach hinten. Tastatur: Leertaste halten, dann Pfeil runter.';
     bereitmachen();
   }
 
@@ -311,11 +321,11 @@
     document.body.classList.toggle('gehalten', !!griff);
     schilder(s.katze, s.punkte);
     if (phase !== 'bereit') return;
-    if (!griff) return knopf('Halte deinen Griff fest', false);
+    if (!griff) return knopf('Halte dein Schild fest', false);
     if (greifen.size < s.n - 1) return knopf('Warten auf die anderen', false);
     phase = 'gleich';
     knopf('Alle halten fest!', false);
-    spaeter(rollen, 700 + Math.random() * 500);
+    spaeter(rollen, Math.max(700 + Math.random() * 500, s.ab - performance.now()));
   }
   function loslassen() {
     if (!griff) return;
@@ -476,13 +486,14 @@
     schilder(s.katze, s.punkte);
     s.runde++;
     standZeigen();
-    knopf('…', false);
-    // Kleine Sperre, damit hektisches Tippen nicht gleich weiterschaltet.
-    spaeter(() => knopf(s.runde < s.runden ? 'Nächste Runde' : 'Zum Ergebnis'), 800);
+    const letzte = s.runde >= s.runden;
+    knopf(letzte ? 'Gleich kommt das Ergebnis' : 'Gleich geht’s weiter', false);
+    spaeter(letzte ? ergebnis : rundeBeginnen, 2800);
   }
 
   function ergebnis() {
     phase = 'aus';
+    griff = null;
     const max = Math.max(...s.punkte), sieger = s.punkte.map((p, i) => p === max ? i : -1).filter(i => i >= 0);
     const p = `${String(max).replace('-', '−')} ${Math.abs(max) === 1 ? 'Punkt' : 'Punkten'}`;
     ansicht(false);
@@ -547,23 +558,21 @@
   for (const art of ['pointerup', 'pointercancel', 'lostpointercapture'])
     $('tisch').addEventListener(art, e => { if (griff?.zeiger === e.pointerId) loslassen(); });
 
-  function weiter() {
+  function losgehen() {
     if (cfg.ton) try { audio ??= new AudioContext(); audio.resume(); } catch {}
     if (phase === 'aus') starten();
-    else if (phase === 'halt') rundeBeginnen();
-    else if (phase === 'fertig') s.runde < s.runden ? rundeBeginnen() : ergebnis();
   }
-  $('los').onclick = weiter;
+  $('los').onclick = losgehen;
   $('ende').onclick = () => { stopp(); s = null; griff = null; phase = 'aus'; ansicht(false); vorschau(); };
 
   // Tastatur: Leertaste hält den Griff, die Pfeiltaste in der eigenen Richtung zieht oder schiebt.
   addEventListener('keydown', e => {
+    if (e.code === 'Space' && e.repeat && s) e.preventDefault(); // Spielende bei gehaltener Taste: nicht scrollen
     if (!s || phase === 'aus' || e.target.closest('header')) return;
     if (e.code === 'Space') {
       e.preventDefault();
       if (e.repeat) return;
-      if (!$('los').disabled) weiter();
-      if (phase !== 'aus' && !griff) { griff = { taste: true }; griffePruefen(); }
+      if (!griff) { griff = { taste: true }; griffePruefen(); }
     } else if (e.code === 'ArrowUp' || e.code === 'ArrowDown') {
       if (!griff) return;
       e.preventDefault();
@@ -577,16 +586,14 @@
   });
   addEventListener('blur', () => { if (griff?.taste) loslassen(); });
 
-  // Tab gewechselt: laufenden Wurf verwerfen, Runde später neu beginnen.
+  // Tab gewechselt: laufenden Wurf verwerfen und warten, bis alle wieder halten.
   function anhalten() {
+    griff = null;
     if (!s || phase === 'aus' || phase === 'fertig') return;
     stopp();
-    phase = 'halt';
-    griff = null;
     wuerfelLeeren();
-    tischDecken(s.n, s.katze, s.punkte);
-    melde('Pause. Der Wurf zählt nicht.');
-    knopf('Weiterspielen');
+    melde('Pause. Der Wurf zählt nicht. Es geht weiter, sobald du wieder hältst.');
+    bereitmachen();
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) anhalten(); });
 
@@ -598,12 +605,8 @@
       ansicht(true);
       standZeigen();
       if (s.runde < s.runden) {
-        phase = 'halt';
-        s.katze = R.katzeIn(s.cfg.rolle, s.runde, s.n);
-        tischDecken(s.n, s.katze, s.punkte);
-        wuerfelLeeren();
-        melde('Dein Spiel ist noch da.');
-        knopf('Weiterspielen');
+        s.katze = undefined;
+        rundeBeginnen();
       } else { tischDecken(s.n, s.katze, s.punkte); ergebnis(); }
     }
     wahlZeigen();
