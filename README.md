@@ -30,6 +30,7 @@ In beiden Spielarten sind 2 bis 10 Mitspieler einstellbar.
 - `regeln.js`: Regeln, Abrechnung und Reaktionszeiten der Gegner, ohne Oberfläche
 - `wurf.js`: berechnet jeden Würfelwurf als Starrkörperphysik voraus
 - `bibliothek/cannon.min.js`: Physikbibliothek cannon.js 0.6.2 (MIT-Lizenz)
+- `schriften/`: Cinzel und Nunito (SIL Open Font License), lokal eingebunden
 - `spiel.js`: Ablauf, Zeichnung, Eingabe
 - `stil.css`, `index.html`: Darstellung
 - `test/`: Tests für `regeln.js` und `wurf.js`
