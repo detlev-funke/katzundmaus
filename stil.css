@@ -1,0 +1,58 @@
+:root{color-scheme:light dark;--tuch:light-dark(#c42f3d,#4f141d);--karo:light-dark(#b32433,#45101a);--blatt:light-dark(#fff,#2a1115);--ink:light-dark(#2b1216,#fdeeee);--leise:light-dark(#6d4a4f,#d3b0b3);--linie:light-dark(#ecd3d5,#54282f);--blau:light-dark(#17598f,#7cc0f2);--aufblau:light-dark(#fff,#0c2438)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;color:#fff;font:500 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;
+  background:conic-gradient(var(--karo) 25%,var(--tuch) 0 50%,var(--karo) 0 75%,var(--tuch) 0) 0 0/64px 64px}
+h1,h2,#los,#regel{font-family:"Lilita One",Nunito,system-ui,sans-serif;font-weight:400;line-height:1.05}
+h1{white-space:nowrap;font-size:clamp(22px,6.6vw,38px);margin:0 auto 0 0}
+h2{font-size:24px;margin:0 0 14px}
+header{display:flex;align-items:center;gap:8px;max-width:1080px;margin:auto;padding:12px 16px 6px}
+main{display:grid;gap:20px;max-width:1080px;margin:auto;padding:6px 16px 32px;align-items:start}
+button,select{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:12px}
+:focus-visible{outline:3px solid #ffd84a;outline-offset:2px}
+.klein{background:#0003;border:0;color:#fff;font-weight:700;font-size:15px;padding:0 12px;white-space:nowrap}
+
+#buehne{display:grid;justify-items:center;gap:10px}
+#schale{width:min(100%,460px);background:#4a2414;border-radius:18px;padding:10px 14px 14px;box-shadow:inset 0 5px 0 #2c1208,0 4px 0 #0003;text-align:center}
+#regel{margin:0 0 10px;font-size:23px;color:#ffd84a}
+#wuerfel{display:flex;justify-content:center;gap:12px;height:56px}
+#wuerfel svg{width:56px;height:56px;flex:0 1 56px;overflow:visible}
+#wuerfel.rollt svg{opacity:.55}
+#tisch{display:block;width:min(100%,460px,max(290px,calc(100vh - 340px)));user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.spielt #tisch{touch-action:none;cursor:pointer}
+#tisch text{font:800 16px Nunito,system-ui,sans-serif;text-anchor:middle}
+.maus,.seil{transition:transform .12s cubic-bezier(.2,.8,.3,1)}
+.becher{transition:transform .08s cubic-bezier(.6,0,1,.6)}
+.sofort *{transition:none!important}
+.wumms{animation:wumms .22s}
+@keyframes wumms{30%{transform:translateY(5px)}65%{transform:translateY(-2px)}}
+#meldung{margin:0;min-height:3em;width:min(100%,460px);text-align:center;font-size:17px;font-weight:700;display:grid;place-items:center}
+#los{width:min(100%,460px);min-height:58px;border:0;border-radius:16px;background:#ffd84a;color:#2b1216;font-size:24px;box-shadow:0 5px 0 #a8650a}
+#los:active{transform:translateY(3px);box-shadow:0 2px 0 #a8650a}
+#los:disabled{background:#0003;color:#fff;box-shadow:none;transform:none;cursor:default}
+#hilfe{margin:0;font-size:15px;text-align:center;max-width:460px}
+
+#wahl,#stand{background:var(--blatt);color:var(--ink);border-radius:20px;padding:20px;width:100%;max-width:560px;justify-self:center}
+fieldset{border:0;padding:0;margin:0 0 16px}
+legend{font-weight:800;padding:0 0 6px}
+.reihe,.knoepfe{display:flex;gap:6px;align-items:center}
+.knoepfe label{flex:1 1 0;position:relative;cursor:pointer}
+.knoepfe input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.knoepfe span{display:grid;place-items:center;min-height:44px;padding:4px;border-radius:12px;background:var(--linie);font-weight:700;font-size:15px;line-height:1.15;text-align:center}
+.knoepfe :checked+span{background:var(--blau);color:var(--aufblau)}
+.knoepfe :focus-visible+span{outline:3px solid #e0a100;outline-offset:2px}
+select{flex:1;border:2px solid var(--linie);background:var(--blatt);padding:0 10px;font-weight:700}
+#zahlfeld button{width:44px;border:0;background:var(--linie);font-size:22px;font-weight:800}
+#zahl{width:2em;text-align:center;font-weight:800;font-size:20px}
+#chance{margin:8px 0 0;color:var(--leise);font-size:15px}
+ul{margin:0;padding-left:1.2em}li{margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:13px;color:var(--leise);font-weight:700;text-align:right;padding:4px 0 4px 6px}
+td{border-top:1px solid var(--linie);padding:9px 0 9px 6px;text-align:right}
+th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:800}
+td:nth-child(2){font-weight:800;font-size:22px;line-height:1}
+#bestzeit{margin:14px 0 0;color:var(--leise)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) 420px}}
+@media(prefers-reduced-motion:reduce){.maus,.seil,.becher{transition:none}.wumms{animation:none}}
