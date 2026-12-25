@@ -8,7 +8,7 @@ Digitale Fassung des Becher-und-Mäuse-Reaktionsspiels. Dieser Prototyp läuft i
 ## Spielarten
 
 - **Gegen Computer:** ein Mensch, der Rest sind Computergegner.
-- **Zusammen am Tablet:** Das Gerät liegt in der Mitte, alle sitzen drumherum und halten ihr eigenes Schild. Die Katze wechselt reihum.
+- **Zusammen am Tablet:** Das Gerät liegt in der Mitte, alle sitzen drumherum und halten ihr eigenes Schild. Die Katze wechselt reihum. Der ganze Bildschirm ist der Tisch, die Schilder liegen an den Kanten. Plätze tauscht man im Sitzplan durch Ziehen.
 
 In beiden Spielarten sind 2 bis 10 Mitspieler einstellbar.
 
@@ -31,6 +31,7 @@ In beiden Spielarten sind 2 bis 10 Mitspieler einstellbar.
 - `wurf.js`: berechnet jeden Würfelwurf als Starrkörperphysik voraus
 - `bibliothek/cannon.min.js`: Physikbibliothek cannon.js 0.6.2 (MIT-Lizenz)
 - `schriften/`: Cinzel und Nunito (SIL Open Font License), lokal eingebunden
+- `tisch.js`: Sitzordnung und Aufteilung des Bildschirms
 - `spiel.js`: Ablauf, Zeichnung, Eingabe
 - `stil.css`, `index.html`: Darstellung
-- `test/`: Tests für `regeln.js` und `wurf.js`
+- `test/`: Tests für `regeln.js`, `wurf.js` und `tisch.js`

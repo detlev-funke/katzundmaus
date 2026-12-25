@@ -24,7 +24,13 @@
   let tc; // Einstellungen, für die der Tisch gerade gedeckt ist
   const tablet = () => tc.modus === 'tablet';
   const mensch = i => tablet() || i === 0;
-  const wer = i => tablet() ? { ...LEUTE[i + 1], name: tc.namen?.[i]?.trim() || LEUTE[i + 1].name } : LEUTE[i];
+  // Am Tablet: Welche Person (Nummer im Sitzplan) sitzt auf Platz i?
+  const person = (c, i) => c.plaetze?.[i] ?? i;
+  const wer = i => {
+    if (!tablet()) return LEUTE[i];
+    const p = person(tc, i);
+    return { ...LEUTE[p + 1], name: tc.namen?.[p]?.trim() || LEUTE[p + 1].name };
+  };
   const sauber = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
   // ---------- Einstellungen ----------
@@ -36,7 +42,7 @@
     { id: 'wuerfelzahl', titel: 'Würfel', wahl: [2, 3, 4, 5].map(n => [n, n]) },
     { id: 'laenge', titel: 'Runden', wahl: [1, 2, 3].map(n => [n, n]) },
   ];
-  let cfg = { modus: 'allein', namen: [], rolle: 'reihum', tempo: 'ruhig', wuerfelzahl: 2, laenge: 2, art: 'gerade', x: 8, ton: true };
+  let cfg = { modus: 'allein', namen: [], plaetze: Array.from({ length: HOECHSTENS }, (_, i) => i), rolle: 'reihum', tempo: 'ruhig', wuerfelzahl: 2, laenge: 2, art: 'gerade', x: 8, ton: true };
   try {
     const alt = JSON.parse(localStorage.getItem('katzundmaus') || '{}');
     cfg = { ...cfg, ...alt, spieler: alt.spieler ?? (alt.gegner ?? 3) + 1 }; // früher wurden nur die Gegner gezählt
@@ -68,10 +74,10 @@
     $('weniger').disabled = cfg.spieler <= 2;
     $('mehr').disabled = cfg.spieler >= HOECHSTENS;
     $('spielerinfo').textContent = !zusammen ? `Du und ${cfg.spieler - 1} Computergegner.`
-      : !navigator.maxTouchPoints ? 'Dafür braucht ihr einen Touchscreen, der mehrere Finger gleichzeitig erkennt.'
-      : `Tablet in die Mitte legen, jeder hält sein eigenes Schild.${cfg.spieler > 5 ? ' Manche Geräte erkennen nur 5 Finger gleichzeitig.' : ''}${cfg.spieler > 3 ? ' Am iPad vorher die Gesten mit 4 und 5 Fingern ausschalten.' : ''}`;
-    if ($('namen').childElementCount !== (zusammen ? cfg.spieler : 0)) $('namen').innerHTML = !zusammen ? '' : Array.from({ length: cfg.spieler }, (_, i) =>
-      `<input id="name-${i}" data-n="${i}" maxlength="9" autocomplete="off" aria-label="Name von Mitspieler ${i + 1}" placeholder="${LEUTE[i + 1].name}" value="${sauber(cfg.namen[i] ?? '')}">`).join('');
+      : !navigator.maxTouchPoints ? 'Zum Spielen braucht ihr einen Touchscreen, der mehrere Finger gleichzeitig erkennt.'
+      : `Tragt ein, wer wo sitzt. Zum Tauschen einen Namen am Anfasser auf einen anderen ziehen.${cfg.spieler > 5 ? ' Manche Geräte erkennen nur 5 Finger gleichzeitig.' : ''}${cfg.spieler > 3 ? ' Am iPad vorher die Gesten mit 4 und 5 Fingern ausschalten.' : ''}`;
+    $('voll').hidden = !zusammen || !document.fullscreenEnabled;
+    sitzplan();
     $('art').value = cfg.art;
     $('zahlfeld').hidden = !mitZahl;
     $('zahl').textContent = cfg.x;
@@ -95,6 +101,72 @@
     wahlZeigen(); vorschau();
   });
   $('wahl').addEventListener('submit', e => e.preventDefault());
+  // ---------- Sitzplan ----------
+  // Die Namensfelder liegen so um ein kleines Tablet, wie die Leute sitzen. Ziehen tauscht zwei Plätze.
+  let planStand = '', gewaehlt = null;
+  function sitzplan() {
+    const zusammen = cfg.modus === 'tablet', b = innerWidth, h = innerHeight;
+    const zahl = Tisch.verteilen(cfg.spieler, b, h), stand = zusammen ? JSON.stringify([zahl, cfg.plaetze, h >= b]) : '';
+    if (stand === planStand) return;
+    planStand = stand; gewaehlt = null;
+    if (!zusammen) return void ($('namen').innerHTML = '');
+    let i = 0;
+    const seiten = zahl.map(z => Array.from({ length: z }, () => {
+      const platz = i++, p = person(cfg, platz), name = LEUTE[p + 1].name;
+      return `<div class="platz" data-platz="${platz}"><button type="button" class="anfasser" aria-label="${name}: Platz tauschen" aria-pressed="false"><svg viewBox="0 0 14 22" aria-hidden="true">${[4, 11, 18].map(y => `<circle cx="4" cy="${y}" r="1.8"/><circle cx="10" cy="${y}" r="1.8"/>`).join('')}</svg></button><input id="name-${p}" data-n="${p}" maxlength="9" autocomplete="off" aria-label="Name statt ${name}" placeholder="${name}" value="${sauber(cfg.namen[p] ?? '')}"></div>`;
+    }));
+    // Plätze zählen gegen den Uhrzeigersinn: rechts von unten nach oben, oben von rechts nach links.
+    $('namen').innerHTML = `<div class="kante oben">${seiten[2].reverse().join('')}</div><div class="kante links">${seiten[3].join('')}</div>
+      <div class="kleintablet ${h >= b ? 'hoch' : 'quer'}">Tablet</div><div class="kante rechts">${seiten[1].reverse().join('')}</div><div class="kante unten">${seiten[0].join('')}</div>`;
+  }
+  function tauschen(a, b) {
+    if (a === b) return;
+    const p = Array.from({ length: HOECHSTENS }, (_, i) => person(cfg, i));
+    [p[a], p[b]] = [p[b], p[a]];
+    cfg.plaetze = p;
+    wahlZeigen(); vorschau();
+  }
+  const platzNr = el => +el.closest('.platz').dataset.platz;
+  let gezogen = null;
+  $('namen').addEventListener('pointerdown', e => {
+    const griff = e.target.closest('.anfasser');
+    if (!griff || gezogen) return;
+    gezogen = { id: e.pointerId, griff, karte: griff.closest('.platz'), x: e.clientX, y: e.clientY, bewegt: false, ziel: null };
+    griff.setPointerCapture(e.pointerId);
+  });
+  $('namen').addEventListener('pointermove', e => {
+    if (gezogen?.id !== e.pointerId) return;
+    const dx = e.clientX - gezogen.x, dy = e.clientY - gezogen.y;
+    if (!gezogen.bewegt && Math.hypot(dx, dy) < 6) return;
+    gezogen.bewegt = true;
+    gezogen.karte.classList.add('fliegt');
+    gezogen.karte.style.transform = `translate(${dx}px,${dy}px)`;
+    const ziel = document.elementFromPoint(e.clientX, e.clientY)?.closest('.platz') ?? null;
+    if (ziel !== gezogen.ziel) { gezogen.ziel?.classList.remove('ziel'); ziel?.classList.add('ziel'); gezogen.ziel = ziel; }
+  });
+  const ablegen = tausch => e => {
+    if (gezogen?.id !== e.pointerId) return;
+    const { karte, ziel, bewegt } = gezogen;
+    karte.classList.remove('fliegt'); karte.style.transform = '';
+    ziel?.classList.remove('ziel');
+    gezogen = null;
+    if (bewegt) { schluckeKlick = true; setTimeout(() => { schluckeKlick = false; }, 60); }
+    if (tausch && bewegt && ziel) tauschen(platzNr(karte), platzNr(ziel));
+  };
+  let schluckeKlick = false;
+  $('namen').addEventListener('pointerup', ablegen(true));
+  $('namen').addEventListener('pointercancel', ablegen(false));
+  // Ohne Ziehen, auch per Tastatur: erst den einen, dann den anderen Anfasser antippen.
+  $('namen').addEventListener('click', e => {
+    const griff = e.target.closest('.anfasser');
+    if (!griff || schluckeKlick) return;
+    if (gewaehlt === null) { gewaehlt = platzNr(griff); griff.setAttribute('aria-pressed', 'true'); return; }
+    const a = gewaehlt;
+    gewaehlt = null;
+    $('namen').querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed', 'false');
+    tauschen(a, platzNr(griff));
+  });
+
   $('namen').addEventListener('input', e => {
     cfg.namen = Array.from({ length: HOECHSTENS }, (_, i) => i === +e.target.dataset.n ? e.target.value : cfg.namen[i] ?? '');
     merken(); vorschau();
@@ -126,7 +198,6 @@
   }
 
   // ---------- Tisch zeichnen ----------
-  const winkel = (i, n) => 360 * i / n; // 0 = unten, dort sitzt der Mensch
   const mausForm = p => `
     <ellipse cx="3" cy="5" rx="17" ry="25" fill="#000" opacity=".18"/>
     <g stroke="#2b1216" stroke-width="2.5">
@@ -136,13 +207,15 @@
     <path d="M8-13C14-3 15 8 11 17 20 10 16-4 8-13Z" fill="#000" opacity=".14"/>
     <g fill="#2b1216"><circle cx="-5" cy="-14" r="2.4"/><circle cx="5" cy="-14" r="2.4"/></g>
     <circle cy="-27" r="3.6" fill="#e8476a"/>`;
-  // Schild und Becher sind durch den Arm verbunden: Abstand des Schilds zur Mitte und Schubweg.
-  // Am Tablet sitzen alle gleich weit weg, allein ragt das eigene Schild etwas heraus.
-  const RAND = i => tablet() ? 206 : i === 0 ? 224 : 196;
-  const SCHUB = i => RAND(i) - 112;
-  let groesse = 1; // Bei vielen Mitspielern werden alle Schilder und Mäuse gemeinsam kleiner.
-  const becherForm = katze => `
-    <path d="M0 40V${(RAND(katze) - 112) / 0.9 + (katze && !tablet() ? 5 : -4)}" stroke="#2b1216" stroke-width="46"/><path d="M0 40V${(RAND(katze) - 112) / 0.9 + (katze && !tablet() ? 5 : -4)}" stroke="#e58a3c" stroke-width="42"/>
+  // Aufteilung aus tisch.js: Mitte, Plätze mit Lage und Winkel, Größen. sitz ist lage.plaetze.
+  let lage, sitz = [];
+  let gemalt = null; // zuletzt gezeigte Würfel, für neue Fenstergrößen
+  // Der Arm reicht vom Becher bis unter das Schild. Am Tablet endet er an der Kante des Ausschnitts.
+  const armForm = katze => {
+    const lang = tablet() ? sitz[katze].weit + 20 : Math.max(112, sitz[katze].weit - 112);
+    return `<path d="M0 30V${lang}" stroke="#2b1216" stroke-width="44"/><path d="M0 30V${lang}" stroke="#e58a3c" stroke-width="40"/>`;
+  };
+  const becherForm = () => `
     <circle class="schatten" cx="7" cy="9" r="66" fill="#000" opacity=".25"/>
     <circle r="66" fill="#0c2a33"/><circle r="63" fill="url(#blech)"/>
     <circle r="55" fill="none" stroke="#d9b26a" stroke-width="2"/><circle r="44" fill="none" stroke="#0c2a33" stroke-width="2" opacity=".6"/>
@@ -150,17 +223,14 @@
     <g fill="#e58a3c" stroke="#2b1216" stroke-width="2"><ellipse cx="-21" cy="57" rx="11" ry="16"/><ellipse cx="21" cy="57" rx="11" ry="16"/><ellipse cx="0" cy="53" rx="12" ry="17"/></g>
     <g id="fangzahl"></g>`;
 
-  let sitz = [];
   function tischDecken(anzahl, katze, punkte) {
-    sitz = Array.from({ length: anzahl }, (_, i) => winkel(i, anzahl));
-    const halb = Math.tan(Math.PI / Math.max(3, anzahl));
-    groesse = Math.min(1, 0.96 * (tablet() ? 206 : 196) * halb / (88 + 25 * halb));
-    $('tisch').setAttribute('viewBox', tablet() ? '-36 -36 512 512' : '-18 -14 476 514');
+    lage = tablet() ? tafelEinrichten(anzahl) : rundEinrichten(anzahl);
+    sitz = lage.plaetze;
     const m = sitz.map((_, i) => i).filter(i => i !== katze);
     $('tisch').classList.add('sofort');
-    $('seile').innerHTML = m.map(i => `<g class="seil" id="seil${i}"><path d="M0 22C14 60-14 100 0 135V330" fill="none" stroke="#4a2a12" stroke-width="5"/><path d="M0 22C14 60-14 100 0 135V330" fill="none" stroke="#efdfbd" stroke-width="3" stroke-dasharray="6 2"/></g>`).join('');
+    $('seile').innerHTML = m.map(i => `<g class="seil" id="seil${i}"><path d="M0 22C14 60-14 100 0 135V2000" fill="none" stroke="#4a2a12" stroke-width="5"/><path d="M0 22C14 60-14 100 0 135V2000" fill="none" stroke="#efdfbd" stroke-width="3" stroke-dasharray="6 2"/></g>`).join('');
     $('maeuse').innerHTML = m.map(i => `<g class="maus" id="maus${i}">${mausForm(wer(i))}</g>`).join('');
-    $('becherlage').innerHTML = `<g class="becher" id="becher">${becherForm(katze)}</g>`;
+    $('becherlage').innerHTML = `<g class="becher" id="arm">${armForm(katze)}</g><g class="becher" id="becher">${becherForm()}</g>`;
     const platte = i => `<g class="${i === katze ? 'schubgriff' : 'zuggriff'}" id="schild${i}"></g>`;
     $('schilder').innerHTML = sitz.map((_, i) => platte(i)).join('');
     m.forEach(i => mausStellen(i, 0));
@@ -169,18 +239,76 @@
     $('tisch').getBoundingClientRect(); // Startlage übernehmen, bevor Übergänge wieder gelten
     $('tisch').classList.remove('sofort');
   }
+  const vonMitte = (i, weit) => `translate(${lage.mitte.x}px,${lage.mitte.y}px) rotate(${-sitz[i].d}deg) translate(0px,${weit}px)`;
   function mausStellen(i, zug) {
-    const t = (weit, k) => `translate(220px,220px) rotate(${-sitz[i]}deg) translate(0px,${weit + zug}px) scale(${k})`;
-    $(`maus${i}`).style.transform = t(37, groesse);
-    $(`seil${i}`).style.transform = t(37 - 22 * (1 - groesse), 1);
-    schildStellen(i, Math.min(zug, tablet() ? 14 : i === 0 ? 24 : 12));
+    $(`maus${i}`).style.transform = `${vonMitte(i, 37 + zug)} scale(${lage.maus})`;
+    $(`seil${i}`).style.transform = vonMitte(i, 37 - 22 * (1 - lage.maus) + zug);
+    // Beim Ziehen rutscht das Schild ein Stück zum Spieler, also quer zur Tischkante nach außen.
+    const w = sitz[i].w * Math.PI / 180, r = Math.min(zug, !tablet() && i === 0 ? 24 : lage.zug);
+    schildStellen(i, Math.sin(w) * r, Math.cos(w) * r);
   }
   function becherStellen(katze, unten) {
-    $('becher').style.transform = `translate(220px,220px) rotate(${-sitz[katze]}deg) translate(0px,${unten ? 0 : 112}px) scale(${unten ? 1.06 : 0.9})`;
-    schildStellen(katze, unten ? -SCHUB(katze) : 0);
+    const b = vonMitte(katze, unten ? 0 : 112), { x, y, weit } = sitz[katze], r = unten ? lage.schub(katze) / weit : 0;
+    $('becher').style.transform = `${b} scale(${unten ? 1.06 : 0.9})`;
+    $('arm').style.transform = b;
+    schildStellen(katze, (lage.mitte.x - x) * r, (lage.mitte.y - y) * r);
   }
-  function schildStellen(i, weiter) {
-    $(`schild${i}`).style.transform = `translate(220px,220px) rotate(${-sitz[i]}deg) translate(0px,${RAND(i) + weiter}px) scale(${groesse})`;
+  function schildStellen(i, dx, dy) {
+    $(`schild${i}`).style.transform = `translate(${sitz[i].x + dx}px,${sitz[i].y + dy}px) rotate(${-sitz[i].w}deg) scale(${lage.schild})`;
+  }
+
+  // ---------- Runder Tisch oder ganzer Bildschirm ----------
+  const setzen = (id, r) => Object.assign($(id).style, r ? { left: `${r.x}px`, top: `${r.y}px`, width: `${r.b}px`, height: `${r.h}px` } : { left: '', top: '', width: '', height: '' });
+  let platteStand = '';
+  function platteZeichnen(stand, zeichnen) { // die Tischplatte nur neu zeichnen, wenn sich etwas ändert
+    if (stand !== platteStand) { platteStand = stand; zeichnen(); }
+  }
+  const loch = ([x, y, g]) => `<use href="#loch" transform="translate(${x} ${y}) scale(${g})"/>`;
+  const ring = m => `<circle cx="${m.x}" cy="${m.y}" r="76" fill="none" stroke="#d9b26a" stroke-width="1.6" opacity=".75"/>`;
+
+  function rundEinrichten(n) {
+    platteZeichnen('rund', () => {
+      for (const id of ['schale', 'meldung', 'los', 'buehne']) setzen(id, null);
+      $('buehne').style.transform = $('rahmen').style.height = '';
+      $('tisch').setAttribute('viewBox', '-18 -14 476 514');
+      $('rand').innerHTML = '<circle cx="220" cy="220" r="203"/>';
+      $('platte').innerHTML = `<circle cx="224" cy="229" r="208" fill="#000" opacity=".25"/><circle cx="220" cy="220" r="209" fill="#472916"/>
+        <circle cx="220" cy="220" r="205" fill="#a1704a"/><circle cx="220" cy="220" r="203" fill="url(#nussbaum)"/><circle cx="220" cy="220" r="203" fill="url(#maserung)"/>
+        ${[[112, 122, 1], [318, 136, 0.62], [334, 284, 1.08], [103, 276, 0.6], [276, 346, 0.52], [158, 338, 0.85], [262, 92, 0.42], [146, 300, 0.3]].map(loch).join('')}${ring({ x: 220, y: 220 })}`;
+    });
+    return Tisch.rund(n);
+  }
+
+  function tafelEinrichten(n) {
+    const spielt = document.body.classList.contains('spielt'), b = spielt ? $('buehne').clientWidth : innerWidth, h = spielt ? $('buehne').clientHeight : innerHeight;
+    const l = Tisch.tafel(n, b, h);
+    // Vor dem Spiel ist derselbe Tisch verkleinert als Vorschau zu sehen.
+    const klein = Math.min($('rahmen').clientWidth / b, 0.55, 440 / h);
+    platteZeichnen(JSON.stringify([n, b, h, spielt, klein]), () => {
+      setzen('buehne', spielt ? null : { x: ($('rahmen').clientWidth - b * klein) / 2, y: 0, b, h });
+      $('buehne').style.transform = spielt ? '' : `scale(${klein})`;
+      $('rahmen').style.height = spielt ? '' : `${h * klein}px`;
+      setzen('schale', l.schale);
+      const { x, y, b: tb, h: th, quer } = l.text;
+      setzen('meldung', quer ? { x, y, b: tb / 2 - 5, h: th } : { x, y, b: tb, h: th - 58 });
+      setzen('los', quer ? { x: x + tb / 2 + 5, y, b: tb / 2 - 5, h: th } : { x, y: y + th - 52, b: tb, h: 52 });
+      const vb = b / l.k, vh = h / l.k, e = l.kante;
+      $('tisch').setAttribute('viewBox', `0 0 ${vb} ${vh}`);
+      $('rand').innerHTML = `<rect x="${e}" y="${e}" width="${vb - 2 * e}" height="${vh - 2 * e}"/>`;
+      // Käselöcher dort, wo weder Schale noch Text, Mäuse oder Schilder sind.
+      const frei = ([x, y, g]) => {
+        const r = 20 * g + 7, px = x * l.k, py = y * l.k, rp = r * l.k;
+        return Math.hypot(x - l.mitte.x, y - l.mitte.y) > 84 + r
+          && [l.schale, l.text].every(f => px + rp < f.x || px - rp > f.x + f.b || py + rp < f.y || py - rp > f.y + f.h)
+          && l.plaetze.every(p => { const quer = p.w % 180 === 0, hb = (quer ? 92 : 40) * l.schild, hh = (quer ? 40 : 92) * l.schild; return Math.abs(x - p.x) > hb + r || Math.abs(y - p.y) > hh + r; });
+      };
+      const loecher = [[0.2, 0.93, 0.7], [0.85, 0.9, 1], [0.24, 0.55, 0.95], [0.8, 0.52, 0.55], [0.3, 0.83, 0.5], [0.72, 0.84, 0.8], [0.86, 0.22, 0.75], [0.13, 0.2, 0.9], [0.14, 0.74, 0.6], [0.6, 0.2, 0.5], [0.9, 0.66, 0.45], [0.42, 0.12, 0.6], [0.5, 0.88, 0.4]]
+        .map(([x, y, g]) => [x * vb, y * vh, g]).filter(frei);
+      $('platte').innerHTML = `<rect width="${vb}" height="${vh}" fill="url(#nussbaum)"/><rect width="${vb}" height="${vh}" fill="url(#maserung)"/>
+        <rect x="2" y="2" width="${vb - 4}" height="${vh - 4}" rx="10" fill="none" stroke="#a1704a" stroke-width="1.6" opacity=".7"/>${loecher.map(loch).join('')}${ring(l.mitte)}`;
+      if (gemalt) wuerfelMalen(...gemalt);
+    });
+    return l;
   }
 
   // Das Namensschild ist der Griff. Es liegt quer zum Seil am Tischrand und bewegt sich beim
@@ -191,18 +319,19 @@
   function schild(i, katze, punkte) {
     const ich = mensch(i), allein = ich && !tablet(), k = i === katze, fest = punkte && haelt(i), { name, fell } = wer(i);
     // Am Tablet liest jeder sein Schild von seinem Platz aus. Allein sind alle von unten lesbar.
-    const kopf = !tablet() && sitz[i] > 90 && sitz[i] < 270;
+    const kopf = !tablet() && sitz[i].w > 90 && sitz[i].w < 270, groesse = lage.schild;
     const pfeil = x => `<path d="M${x - 9} -9 ${x} 0 ${x + 9} -9M${x - 9} 2 ${x} 11 ${x + 9} 2"/>`;
     const nx = !punkte ? 0 : tablet() ? -7 : allein ? -14 : -13, px = !tablet() ? 20 : Math.min(20, 122 / name.length);
-    const flaeche = allein ? [-110 / groesse, k ? -154 / groesse : -40, 220 / groesse, (k ? 210 : 94) / groesse] : [-90, -36, 180, 82];
-    return `<g${punkte && !fest && !allein ? ' opacity=".55"' : ''}>
+    const flaeche = allein ? [-110 / groesse, k ? -154 / groesse : -40, 220 / groesse, (k ? 210 : 94) / groesse] : [-92, -38, 184, 38 + 25 + 16 / lage.k / groesse];
+    // Der dunkle Grund verhindert, dass Seil und Arm durch ein blasses Schild scheinen.
+    return `<rect x="-87" y="-24" width="174" height="48" rx="24" fill="#5f3a22"/><g${punkte && !fest && !allein ? ' opacity=".55"' : ''}>
       ${allein && !k ? '<path d="M0-52V-20" stroke="#4a2a12" stroke-width="5"/><path d="M0-52V-20" stroke="#efdfbd" stroke-width="3" stroke-dasharray="6 2"/>' : ''}
       ${k ? '<g fill="#e58a3c" stroke="#2b1216" stroke-width="2" stroke-linejoin="round"><path d="M-84-12L-80-43L-52-22Z"/><path d="M84-12L80-43L52-22Z"/></g>' : ''}
       <g${kopf ? ' transform="rotate(180)"' : ''}><use href="#holzschild"/>
         ${gravur(nx, name, px)}${punkte ? gravur(allein ? 27 : 62, String(punkte[i]).replace('-', '−')) : ''}</g>
       ${ich ? `<g class="pfeile${fest ? ' fest' : ''}" fill="none" stroke="#6e4822" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"${k ? ' transform="scale(1 -1)"' : ''}>${pfeil(allein ? -62 : -68)}${allein || !punkte ? pfeil(allein ? 62 : 68) : ''}</g>` : ''}
       ${fest ? `<g fill="${k ? '#e58a3c' : fell}" stroke="#2b1216" stroke-width="2"><ellipse cx="-62" cy="24" rx="13" ry="8"/><ellipse cx="62" cy="24" rx="13" ry="8"/></g>` : ''}</g>
-      ${ich ? `<rect class="mensch" data-i="${i}" x="${flaeche[0]}" y="${flaeche[1]}" width="${flaeche[2]}" height="${flaeche[3]}" fill="transparent"/>` : ''}`;
+      ${ich ? `<rect class="mensch" data-i="${i}" data-w="${sitz[i].w}" x="${flaeche[0]}" y="${flaeche[1]}" width="${flaeche[2]}" height="${flaeche[3]}" fill="transparent"/>` : ''}`;
   }
   const schilder = (katze, punkte) => sitz.forEach((_, i) => { $(`schild${i}`).innerHTML = schild(i, katze, punkte); });
 
@@ -213,8 +342,8 @@
   const LICHT = [-0.42, -0.35, 0.84];
   const stift = $('wuerfel').getContext('2d');
   function schale(n) { // Maße der Schale in Bildpunkten und Würfelkanten
-    const b = $('schale').clientWidth, h = $('schale').clientHeight, k = n > 4 ? 40 : n > 3 ? 43 : 48;
-    const oben = 48, unten = 12;
+    const b = $('schale').clientWidth, h = $('schale').clientHeight, oben = 48, unten = 12;
+    const k = Math.min((n > 4 ? 40 : n > 3 ? 43 : 48) * Math.max(1, Math.min(1.3, h / 190)), b / (n > 4 ? 7.4 : n > 3 ? 6.8 : 6), (h - oben - unten) / (COS * 2.7));
     return { b, h, k, mx: b / 2, my: (oben + h - unten) / 2 + k * SIN / 2, breite: (b - 12) / k, tiefe: (h - oben - unten) / (k * COS) };
   }
   // Seiten im Würfel wie in wurf.js: Achse der Normalen und Vorzeichen
@@ -274,9 +403,7 @@
     return [...halb(p), ...halb([...p].reverse())];
   }
 
-  let gemalt = null; // zuletzt gezeigter Stand, für neue Fenstergrößen
   const malen = (lagen, seiten) => { gemalt = [lagen, seiten]; wuerfelMalen(lagen, seiten); };
-  addEventListener('resize', () => gemalt && wuerfelMalen(...gemalt));
 
   // Ruhende Würfel in einer Reihe. 0 heißt: ohne Augen.
   function wuerfelZeigen(augen) {
@@ -304,6 +431,7 @@
   const greifen = new Set();   // Computergegner, die gerade festhalten
   const haelt = i => mensch(i) ? griffe.has(i) : greifen.has(i);
   const alle = () => sitz.map((_, i) => i);
+  let ruheBis = 0;             // kurz nach dem Ergebnis startet Zugreifen noch kein neues Spiel
   let s = null, phase = 'aus', wurf = null, letzteRegel = null;
   const uhren = new Set();
   const spaeter = (fn, ms) => { const u = setTimeout(() => { uhren.delete(u); fn(); }, ms); uhren.add(u); };
@@ -337,7 +465,7 @@
   function starten() {
     const n = cfg.spieler;
     const leer = () => Array(n).fill(0);
-    tc = { ...cfg, namen: [...cfg.namen] };
+    tc = { ...cfg, namen: [...cfg.namen], plaetze: [...cfg.plaetze] };
     s = { cfg: tc, n, runden: rundenzahl(), runde: 0, punkte: leer(), gefangen: leer(), gerettet: leer(), patzer: leer(), best: null };
     letzteRegel = null;
     ansicht(true);
@@ -542,7 +670,7 @@
     for (const i of entkommen) { s.punkte[i]++; s.gerettet[i]++; mausStellen(i, 78); }
     s.punkte[s.katze] += gefangen.length;
     s.gefangen[s.katze] += gefangen.length;
-    if (wurf.katzeMs !== null) $('fangzahl').innerHTML = `<text y="13" fill="#f3dfb2" transform="rotate(${sitz[s.katze]})" style="font-size:38px">${gefangen.length}</text>`;
+    if (wurf.katzeMs !== null) $('fangzahl').innerHTML = `<text y="13" fill="#f3dfb2" transform="rotate(${sitz[s.katze].d})" style="font-size:38px">${gefangen.length}</text>`;
 
     for (const i of alle()) if (mensch(i) && !wurf.raus.has(i)) {
       const ms = i === s.katze ? wurf.katzeMs : wurf.zeiten[i] ?? null;
@@ -581,7 +709,8 @@
     griffe.clear();
     const max = Math.max(...s.punkte), sieger = s.punkte.map((p, i) => p === max ? i : -1).filter(i => i >= 0);
     const p = `${String(max).replace('-', '−')} ${Math.abs(max) === 1 ? 'Punkt' : 'Punkten'}`;
-    ansicht(false);
+    if (!tablet()) ansicht(false); // am Tablet bleibt der Tisch offen, bis jemand beendet
+    ruheBis = performance.now() + 1200;
     if (sieger[0] !== 0 || tablet()) melde(`${liste(sieger)} ${sieger.length > 1 ? 'gewinnen' : 'gewinnt'} mit ${p}.`);
     else melde(sieger.length > 1 ? `Gleichstand! Du teilst dir den Sieg mit ${liste(sieger.slice(1))} (${p}).` : `Du gewinnst mit ${p}!`);
     $('hilfe').textContent = '';
@@ -624,12 +753,12 @@
   const WEG = 14;
   const amZug = i => s && s.katze !== i && (phase === 'rollt' || phase === 'offen') && !wurf.raus.has(i) && wurf.zeiten[i] === undefined;
   // Abstand eines Fingers entlang der Richtung vom Tisch zum jeweiligen Platz
-  const entlang = (i, e) => { const w = sitz[i] * Math.PI / 180; return e.clientX * Math.sin(w) + e.clientY * Math.cos(w); };
+  const entlang = (i, e) => { const w = sitz[i].w * Math.PI / 180; return e.clientX * Math.sin(w) + e.clientY * Math.cos(w); };
   const platzVon = zeiger => { for (const [i, g] of griffe) if (g.zeiger === zeiger) return i; };
 
   $('tisch').addEventListener('pointerdown', e => {
     const flaeche = e.target.closest('.mensch');
-    if (!flaeche || griffe.has(+flaeche.dataset.i)) return;
+    if (!flaeche || griffe.has(+flaeche.dataset.i) || (phase === 'aus' && performance.now() < ruheBis)) return;
     const i = +flaeche.dataset.i, pos = entlang(i, e);
     e.preventDefault();
     $('tisch').setPointerCapture(e.pointerId);
@@ -662,7 +791,33 @@
   for (const art of ['pointerdown', 'pointerup', 'keydown']) addEventListener(art, () => {
     if (cfg.ton) try { audio ??= new AudioContext(); if (audio.state !== 'running') audio.resume().catch(() => {}); } catch {}
   });
-  $('ende').onclick = () => { stopp(); s = null; griffe.clear(); phase = 'aus'; ansicht(false); vorschau(); };
+  $('ende').onclick = () => {
+    stopp();
+    if (phase !== 'aus') s = null; // nach dem Ergebnis bleibt der Punktestand stehen
+    griffe.clear();
+    phase = 'aus';
+    ansicht(false);
+    wahlZeigen();
+    vorschau();
+  };
+  // Tablet-Vorschau: Antippen öffnet den Tisch in voller Größe, dann greifen alle zu.
+  $('rahmen').addEventListener('click', () => { if (tablet() && phase === 'aus' && !document.body.classList.contains('spielt')) starten(); });
+  $('voll').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { $('voll').hidden = true; }); };
+  document.addEventListener('fullscreenchange', () => { $('voll').textContent = document.fullscreenElement ? 'Vollbild aus' : 'Vollbild'; });
+
+  let groesseAlt = '';
+  addEventListener('resize', () => {
+    if (!tablet()) return void (gemalt && wuerfelMalen(...gemalt));
+    if (document.activeElement?.dataset?.n) return; // eingeblendete Tastatur ist keine neue Tischgröße
+    const neu = `${innerWidth}x${innerHeight}`;
+    if (neu === groesseAlt) return;
+    groesseAlt = neu;
+    if (!document.body.classList.contains('spielt')) { sitzplan(); vorschau(); return; }
+    // Mitten im Spiel gedreht oder verkleinert: Plätze neu legen, alle greifen neu zu.
+    anhalten();
+    tischDecken(s.n, s.katze, s.punkte);
+  });
+  $('namen').addEventListener('focusout', () => setTimeout(() => dispatchEvent(new Event('resize')), 300));
 
   // Tastatur, nur allein: Leertaste hält den Griff, die Pfeiltaste in der eigenen Richtung zieht oder schiebt.
   addEventListener('keydown', e => {
@@ -703,6 +858,7 @@
       s = d.s;
       tc = s.cfg;
       if (typeof s.best === 'number') s.best = { ms: s.best, i: 0 };
+      document.body.classList.toggle('tablet', tablet());
       ansicht(true);
       standZeigen();
       if (s.runde < s.runden) {

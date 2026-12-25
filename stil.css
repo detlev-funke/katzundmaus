@@ -47,7 +47,17 @@ select{flex:1;border:2px solid var(--linie);background:var(--blatt);padding:0 10
 #zahlfeld button:disabled,.zaehler button:disabled{opacity:.4;cursor:default}
 .zaehler button{width:64px}#spielerzahl{width:2.4em;text-align:center;font-weight:800;font-size:24px}
 .klartext{margin:8px 0 0;color:var(--leise);font-size:15px}
-#namen{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}#namen:not(:empty){margin-top:10px}
+#namen:not(:empty){display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:8px;margin-top:14px;align-items:center;user-select:none;-webkit-user-select:none}
+.kante{display:flex;gap:8px;justify-content:center}.kante.oben,.kante.unten{grid-column:1/-1}.kante.links,.kante.rechts{flex-direction:column}
+.platz{display:flex;flex:0 1 170px;background:var(--linie);border-radius:12px;position:relative}
+:is(.links,.rechts) .platz{flex:none}
+.platz.fliegt{z-index:5;pointer-events:none;box-shadow:0 8px 20px #0006;opacity:.92}
+.platz.ziel{outline:3px solid var(--blau);outline-offset:2px}
+.anfasser{flex:none;width:36px;border:0;background:none;padding:0;cursor:grab;touch-action:none;display:grid;place-items:center}
+.anfasser svg{width:14px;height:22px;fill:var(--leise);pointer-events:none}
+.anfasser[aria-pressed=true]{background:var(--blau);border-radius:12px}.anfasser[aria-pressed=true] svg{fill:var(--aufblau)}
+.kleintablet{justify-self:center;display:grid;place-items:center;background:#6b4227;color:#f0d9ae;border:4px solid #1b1b1d;border-radius:8px;font-size:0}
+.kleintablet.hoch{width:40px;height:58px}.kleintablet.quer{width:44px;height:32px}
 #namen input{font:700 16px Nunito,system-ui,sans-serif;color:inherit;background:var(--blatt);border:2px solid var(--linie);border-radius:12px;min-height:44px;padding:0 10px;width:100%}
 #zahl{width:2em;text-align:center;font-weight:800;font-size:20px}
 #chance{margin:8px 0 0;color:var(--leise);font-size:15px}
@@ -59,17 +69,26 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:800}
 td:nth-child(2){font-weight:800;font-size:22px;line-height:1}
 #bestzeit{margin:14px 0 0;color:var(--leise)}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1fr) 420px}}
-/* Zusammen am Tablet: Der Tisch bekommt so viel Platz wie möglich. */
-.tablet #tisch{width:min(100%,max(300px,calc(100dvh - 400px)))}
-.tablet.spielt main{grid-template-columns:minmax(0,1fr);max-width:none}
-.tablet.spielt #buehne{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.tablet.spielt :is(#schale,#tisch){grid-column:1/-1}
-.tablet.spielt #tisch{width:min(100%,max(300px,calc(100dvh - 345px)))}
-.tablet.spielt #hilfe{display:none}
-@media(min-width:760px) and (min-aspect-ratio:11/10){
-.tablet.spielt #buehne{grid-template-columns:280px minmax(0,1fr);grid-template-rows:auto auto auto 1fr}
-.tablet.spielt :is(#schale,#meldung,#los){grid-column:1}
-.tablet.spielt #schale{height:250px}
-.tablet.spielt #tisch{grid-column:2;grid-row:1/5;width:min(100%,max(300px,calc(100dvh - 84px)))}
-}
+/* Zusammen am Tablet: Der ganze Bildschirm ist der Tisch. Die Lage der Teile rechnet tisch.js aus. */
+#tipp{display:none}
+.tablet #rahmen{position:relative}
+.tablet #buehne{position:absolute;display:block;background:#6b4227;transform-origin:0 0}
+.tablet :is(#schale,#meldung,#los){position:absolute;min-height:0}
+.tablet #schale{z-index:1}
+.tablet #tisch{position:absolute;inset:0;width:100%;height:100%}
+.tablet #hilfe{display:none}
+.tablet #schale{box-shadow:inset 0 0 0 2px #8f6340,inset 0 8px 14px #0006,0 8px 18px #0006}
+.tablet #meldung{line-height:1.25;padding:4px 10px;background:#4b2c1a;border-radius:14px}.tablet #meldung:empty{background:none}
+.tablet #los{padding:4px 10px;background:#38200f}
+.tablet:not(.spielt) #buehne{pointer-events:none;border-radius:36px;overflow:hidden;box-shadow:0 0 0 22px #1b1b1d,0 20px 50px #0008}
+.tablet:not(.spielt) #rahmen{cursor:pointer;margin:12px 0 44px}
+.tablet:not(.spielt) :is(#meldung,#los){visibility:hidden}
+.tablet:not(.spielt) #tipp{display:block;position:absolute;top:100%;left:0;right:0;margin:16px 0 0;text-align:center;font-weight:800;font-size:17px;line-height:1.25}
+.tablet.spielt{overflow:hidden;touch-action:none;overscroll-behavior:none}
+.tablet.spielt #rahmen{position:static}
+.tablet.spielt #buehne{position:fixed;inset:0;z-index:1}
+.tablet.spielt #stand,.tablet.spielt h1,.tablet.spielt #voll{display:none}
+.tablet.spielt header{padding:0}
+.tablet.spielt :is(#ton,#ende){position:fixed;z-index:2;top:8px;font-size:13px;padding:0 8px;background:#0004}
+.tablet.spielt #ton{left:8px}.tablet.spielt #ende{right:8px}
 @media(prefers-reduced-motion:reduce){.maus,.seil,.becher,.zuggriff,.schubgriff{transition:none}.wumms,.pfeile{animation:none}}
